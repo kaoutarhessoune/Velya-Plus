@@ -148,7 +148,7 @@ export default function Slider() {
           position: relative;
           margin-top: 100px;
           max-width: 2000px; 
-          height: 1000px; 
+          height: 600px; 
           overflow: hidden;
         }
 

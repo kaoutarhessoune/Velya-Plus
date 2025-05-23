@@ -124,24 +124,7 @@ const UserProfilePage = ({ token }) => {
                 }}
               />
               
-              {!userId && (
-                <Button 
-                  variant="outlined" 
-                  fullWidth
-                  onClick={() => navigate('/profile/edit')}
-                  sx={{ 
-                    mt: 3,
-                    color: theme.palette.mode === 'dark' ? '#64FF07' : theme.palette.primary.main,
-                    borderColor: theme.palette.mode === 'dark' ? '#64FF07' : theme.palette.primary.main,
-                    '&:hover': {
-                      borderColor: theme.palette.mode === 'dark' ? '#64FF07' : theme.palette.primary.dark,
-                      backgroundColor: theme.palette.mode === 'dark' ? 'rgba(100, 255, 7, 0.08)' : 'rgba(25, 118, 210, 0.04)'
-                    }
-                  }}
-                >
-                  Modifier le profil
-                </Button>
-              )}
+
             </Box>
             
             {/* Info Section */}
