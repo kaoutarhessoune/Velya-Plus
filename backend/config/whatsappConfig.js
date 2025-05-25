@@ -2,7 +2,7 @@ import pkg from "whatsapp-web.js";
 const { Client, LocalAuth } = pkg;
 import qrcode from "qrcode";
 import OpenRouterService from '../services/openrouter.service.js';
-import Chat from '../models/Chat.model.js';
+import { franc } from 'franc';
 
 
 
@@ -99,17 +99,27 @@ client.on('message', async (msg) => {
   if (msg.fromMe || msg.isStatus) return;
 
   try {
-    const response = await OpenRouterService.generateResponse(msg.body, msg.from);
+    const response = await OpenRouterService.generateResponse(msg.body, msg.from, msg);
     await msg.reply(response);
-    await Chat.create({
-      user: msg.from,
-      message: msg.body,
-      response,
-      timestamp: new Date()
-    });
+
   } catch (error) {
-    console.error('Erreur de traitement:', error);
-    await msg.reply('⚠️ Désolé, une erreur est survenue');
+    console.error('Erreur de traitement:', {
+      message: msg.body,
+      error: error.message,
+      stack: error.stack
+    });
+
+    // Réponse d'erreur plus informative
+    let errorResponse = '⚠️ ';
+    const detectedLang = franc(msg.body, { minLength: 1 });
+
+    if (detectedLang === 'ara') {
+      errorResponse += 'عذرًا، حدث خطأ في معالجة طلبك. يرجى المحاولة مرة أخرى لاحقًا.';
+    } else {
+      errorResponse += 'Désolé, une erreur est survenue. Veuillez réessayer plus tard.';
+    }
+
+    await msg.reply(errorResponse);
   }
 });
 

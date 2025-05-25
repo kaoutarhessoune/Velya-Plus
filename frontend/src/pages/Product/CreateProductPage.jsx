@@ -1,3 +1,4 @@
+/* eslint-disable tailwindcss/no-custom-classname */
 import { useState, useEffect } from 'react';
 import { Container, Form,Alert, Row, Col } from 'react-bootstrap';
 import axios from 'axios';
@@ -256,7 +257,7 @@ const CreateProductPage = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label className="block text-sm text-black dark:text-gray-100 mb-2">SKU*</Form.Label>
+                <Form.Label className="block text-sm text-black dark:text-gray-100 mb-2">SKU <samp className='text-[#FF0000]'>*</samp></Form.Label>
                       <Form.Control
                         type="text"
                         name="SKU"
@@ -274,7 +275,7 @@ const CreateProductPage = () => {
 
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label className="block text-sm text-black dark:text-gray-100 mb-2">Nom du Produit*</Form.Label>
+                <Form.Label className="block text-sm text-black dark:text-gray-100 mb-2">Nom du Produit <samp className='text-[#FF0000]'>*</samp></Form.Label>
                       <Form.Control
                         type="text"
                         name="name"
@@ -293,7 +294,7 @@ const CreateProductPage = () => {
 
                 <Form.Group className="mb-3">
                 <Form.Label className="block text-sm text-black dark:text-gray-100 mb-2">
-                    Description
+              Description <samp className='text-[#FF0000]'>*</samp>
                 </Form.Label>      
                  <Form.Control
                     as="textarea"
@@ -313,7 +314,9 @@ const CreateProductPage = () => {
                 <Row>
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label  className="block text-sm text-black dark:text-gray-100 mb-2">Image Principale*</Form.Label>
+                <Form.Label className="block text-sm text-black dark:text-gray-100 mb-2">
+                  Image Produit <samp className='text-[#FF0000]'>*</samp>
+                </Form.Label>
                       <Form.Control
                         type="file"
                         name="image"
@@ -360,7 +363,8 @@ const CreateProductPage = () => {
 
                   <Col md={6}>
                     <Form.Group className="mb-3">
-                      <Form.Label  className="block text-sm text-black dark:text-gray-100 mb-2">Image Secondaire</Form.Label>
+                <Form.Label className="block text-sm text-black dark:text-gray-100 mb-2">
+                  Image Description </Form.Label>
                       <Form.Control
                         type="file"
                         name="imageDes"
@@ -408,7 +412,7 @@ const CreateProductPage = () => {
                 <Row>
                   <Col md={4}>
                     <Form.Group className="mb-3">
-                <Form.Label className="block text-sm text-black dark:text-gray-100 mb-2">Prix *</Form.Label>
+                <Form.Label className="block text-sm text-black dark:text-gray-100 mb-2">Prix <samp className='text-[#FF0000]'>*</samp></Form.Label>
                       <Form.Control
                         type="number"
                         name="price"
@@ -430,7 +434,7 @@ const CreateProductPage = () => {
 
                   <Col md={4}>
                     <Form.Group className="mb-3">
-                      <Form.Label className="block text-sm text-black dark:text-gray-100 mb-2">Catégorie*</Form.Label>
+                <Form.Label className="block text-sm text-black dark:text-gray-100 mb-2">Catégorie <samp className='text-[#FF0000]'>*</samp></Form.Label>
                       <Form.Select
                         name="category"
                         value={productData.category}
@@ -505,16 +509,31 @@ const CreateProductPage = () => {
                 </Row>
 
                 <Form.Group className="mb-4">
-                  <Form.Check
-                    type="checkbox"
-                    id="isFeatured"
-                    label="Mettre en avant ce produit"
-                    name="isFeatured"
-                    checked={productData.isFeatured}
-                    onChange={handleChange}
-                     className="block text-sm text-black dark:text-gray-100 mb-2"
-
-                  />
+            <div className="flex items-center mb-2">
+              <input
+                type="checkbox"
+                id="isFeatured"
+                name="isFeatured"
+                checked={productData.isFeatured}
+                onChange={handleChange}
+                className="h-5 w-5 text-green-600 rounded focus:ring-green-500 border-gray-300 dark:border-gray-600 dark:bg-gray-700"
+                style={{
+                  accentColor: '#64FF07',
+                  backgroundColor: '#64FF07',
+                  borderColor: '#64FF07',
+                  padding: '0.5rem',
+                  margin: '0.5rem 0',
+                  cursor: 'pointer',
+                  transition: 'background-color 0.3s ease',
+                }}
+              />
+              <label
+                htmlFor="isFeatured"
+                className="ml-2 block text-sm text-black dark:text-gray-100"
+              >
+                Produit en vedette
+              </label>
+            </div>
                 </Form.Group>
 
                           <div className="flex justify-center gap-4 pt-4">

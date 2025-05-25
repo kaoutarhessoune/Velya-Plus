@@ -112,12 +112,10 @@ const WhatsAppConnection = () => {
     switch (connection.status) {
       case "connected":
         return (
-          <div className="bg-[#F9FAFB] flex flex-col items-center">
+          <div className="bg-transparent dark:bg-black flex flex-col items-center">
             <FaWhatsapp className="text-green-500 text-6xl mb-4" />
             <h3 className="text-2xl text-black dark:text-gray-100">Connecté à WhatsApp</h3>
-            <p className="text-green-600 dark:text-green-400 mt-2">
-              Prêt à envoyer des messages
-            </p>
+            <br></br>
             {connection.sessionInfo && (
               <div className="mt-4 text-sm text-gray-600 dark:text-gray-300">
                 <p>Connecté en tant que: {connection.sessionInfo.pushname}</p>
@@ -166,8 +164,8 @@ const WhatsAppConnection = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="bg-white dark:bg-black p-6 border-[#64FF07] border-2 rounded-lg shadow-lg">
+    <div className="container  mx-auto px-4 py-8">
+      <div className="bg-transparent dark:bg-black p-6 border-[#64FF07] border-2 rounded-lg shadow-lg">
         <h2 className="special-font text-5xl text-center mb-6 text-black dark:text-gray-100">
           <b>WhatsApp Connection</b>
         </h2>

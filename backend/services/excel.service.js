@@ -59,7 +59,7 @@ const validateRow = (row) => {
 
 const processClient = async (row) => {
     return Client.findOneAndUpdate(
-        { customerPhone: row['Customer Phone'] && row['Customer Name'] },
+        { customerPhone: row['Customer Phone'] },
         {
             customerName: row['Customer Name'],
             customerPhone: row['Customer Phone'],

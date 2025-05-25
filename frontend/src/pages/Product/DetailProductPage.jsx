@@ -2,6 +2,10 @@ import { useParams } from "react-router-dom";
 import { useState, useEffect } from 'react';
 import axios from 'axios';
 import Button from "../../components/common/Button";
+import { FaStar } from "react-icons/fa6";
+import { FaRegStar } from "react-icons/fa";
+
+
 
 import { useNavigate } from "react-router-dom";
 
@@ -94,15 +98,30 @@ export default function Detail() {
     
         </div>
         <div className="detail-info">
-          <p><strong>Prix :</strong> ${product.price.toFixed(2)}</p>
+          {product.isFeatured ? (
+            <div className="flex items-center space-x-2">
+              <FaStar className="text-yellow-500 text-xl" />
+              <span className="text-sm text-yellow-600 font-medium">Produit en vedette</span>
+              <br /> <br />
+            </div>
+          ) : (
+            <div className="flex items-center space-x-2">
+              <FaRegStar className="text-gray-400 text-xl" />
+              <span className="text-sm text-gray-500">Produit standard</span>
+              <br /> <br />
+            </div>
+          )}
+
+          <p><strong>Prix  :</strong> ${product.price.toFixed(2)}</p>
           <p><strong>SKU :</strong> {product.SKU}</p>
           <p><strong>Catégorie :</strong> {product.category}</p>
           <p><strong>Couleur :</strong> {product.color}</p>
           <p><strong>Taille :</strong> {product.size}</p>
           <p><strong>Marque :</strong> {product.brand}</p>
           <p><strong >Description :</strong> {product.description}</p>
-   
-          {product.isFeatured && <div className="featured-badge">Produit vedette</div>}
+
+
+
           <p><strong >image Description :</strong>       {product.imageDescription && (
             <img 
               src={product.imageDescription} 

@@ -1,5 +1,6 @@
 import { sendEmail } from "../services/contact.service.js";
 
+
 // import Contact from "../models/Contact.js"; // si DB utilisée
 
 export const handleContact = async (req, res) => {

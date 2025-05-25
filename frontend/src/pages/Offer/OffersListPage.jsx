@@ -96,7 +96,7 @@ const OffersListPage = () => {
             <b>Offers List</b>
           </h2>
           <Button
-            title="New Offer"
+            title="Créer une offre"
             leftIcon={<FaPlus />}
             containerClass="flex-center gap-2"
             className="text-white bg-black"
@@ -119,7 +119,7 @@ const OffersListPage = () => {
           <div className="relative">
             <input
               type="text"
-              placeholder="Search offers..."
+              placeholder="Chercher offres..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full pl-10 pr-4 py-2 text-black dark:text-white bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#64FF07] focus:border-transparent"
@@ -134,9 +134,9 @@ const OffersListPage = () => {
                 onChange={(e) => setStatusFilter(e.target.value)}
                 className="w-full pl-10 pr-4 py-2 text-black dark:text-white bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-[#64FF07] focus:border-transparent appearance-none"
               >
-                <option value="all">All Statuses</option>
-                <option value="sent">Sent</option>
-                <option value="unsent">Unsent</option>
+                <option value="all">Tous les statuts</option>
+                <option value="sent">Envoyé</option>
+                <option value="unsent">Non envoyé</option>
               </select>
               <FaFilter className="absolute left-3 top-3 text-gray-400" />
             </div>
@@ -163,12 +163,7 @@ const OffersListPage = () => {
         ) : filteredOffers.length === 0 ? (
           <div className="text-center py-12 text-black dark:text-gray-300">
               <p className="text-xl">No offers match your criteria</p>
-            <Button
-                title="Create New Offer"
-              containerClass="flex-center gap-2 mt-4 mx-auto"
-              className="text-white bg-black"
-              onClick={() => navigate('/createOffer')}
-            />
+
           </div>
         ) : (
               <div className="grid grid-cols-1 md:grid-cols-2  gap-6">
@@ -205,27 +200,27 @@ const OffersListPage = () => {
                         </span>
                         {offer.statusSend && (
                           <span className="px-2 py-1 text-xs bg-green-100 text-green-800 dark:bg-green-800 dark:text-green-100 rounded-full">
-                            Sent
+                            envoyé
                           </span>
                         )}
                       </div>
                       <div className="flex justify-between items-center mt-5">
                     <Button
-                      title="Edit"
+                          title="Modifier"
                       leftIcon={<FaEdit />}
                       containerClass="flex-center gap-1"
                       className="text-black bg-gray-200 hover:bg-gray-300"
                       onClick={() => navigate(`/offers/edit/${offer._id}`)}
                     />
                     <Button
-                      title="Share"
+                          title="Partager"
                       leftIcon={<FaShare />}
                       containerClass="flex-center gap-1"
                       className="text-white bg-black"
                       onClick={() => shareOffer(offer._id)}
                     />
                     <Button
-                      title="Delete"
+                          title="Supprimer"
                       leftIcon={<FaTrash />}
                       containerClass="flex-center gap-1"
                       className="text-white bg-red-600 hover:bg-red-700"

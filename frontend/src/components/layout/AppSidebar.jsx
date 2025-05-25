@@ -46,7 +46,6 @@ const navItems = [
     subItems: [
       { name: "cree produit", path: "/createProduct" },
       { name: "List produit", path: "/produit" },
-      { name: "List produit Vf", path: "/produitVf" },
     ],
   },
   {
@@ -54,7 +53,7 @@ const navItems = [
     icon: <FiFileText />,
     subItems: [
       { name: "cree une offre", path: "/createOffer" },
-      { name: "offre deja definit", path: "/offersListPage" },
+      { name: "List offre", path: "/offersListPage" },
     ],
   },
   {
