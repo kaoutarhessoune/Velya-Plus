@@ -8,6 +8,7 @@ import ForgotPassword from './pages/authentification/ForgotPassword';
 import ResetPassword from './pages/authentification/ResetPassword';
 import VerifyEmail from './pages/authentification/VerifyEmail';
 import EmailVerified from './pages/authentification/EmailVerified';
+import EmailVerificationSent from './pages/authentification/EmailVerificationSent';
 
 import { SidebarProvider } from "./components/layout/SidebarContext"; 
 import { ThemeProvider } from "./components/common/themeContext";
@@ -66,6 +67,7 @@ function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/email-verified" element={<EmailVerified />} />
+              <Route path="/email-verification-sent" element={<EmailVerificationSent />} />
         <Route path="/contact" element={<ContactPage />} />
         <Route path="/Slider" element={<Slider />} /> 
 

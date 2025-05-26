@@ -14,7 +14,7 @@ const Hero = () => {
   const navigate = useNavigate();
 
 const handleClick = () => {
-  navigate("/login");
+  navigate("/register");
 };
   const [currentIndex, setCurrentIndex] = useState(1);
   const [hasClicked, setHasClicked] = useState(false);

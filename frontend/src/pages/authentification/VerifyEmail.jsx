@@ -3,6 +3,7 @@ import {  useLocation } from 'react-router-dom';
 import {  Typography, Link } from '@mui/material';
 import AuthForm from '../../components/authentification/AuthForm';
 import authService from '../../services/authService';
+import Button from '../../components/common/Button';
 
 const VerifyEmail = () => {
   const [serverError, setServerError] = useState('');
@@ -30,7 +31,10 @@ const VerifyEmail = () => {
             Email verified successfully.
           </Typography>
           <Typography variant="body2" sx={{ mt: 2 }}>
-            <Link href="/login">Login to your account</Link>
+            <Button
+              href="/login"
+              title="Login to your account"
+            />
           </Typography>
         </>
       ) : (

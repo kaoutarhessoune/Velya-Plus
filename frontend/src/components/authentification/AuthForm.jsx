@@ -60,6 +60,7 @@ const AuthForm = ({ type, onSubmit, serverError }) => {
       case 'forgotPassword': return 'Forgot Password';
       case 'resetPassword': return 'Reset Password';
       case 'verifyEmail': return 'Verify Email';
+      case 'emailVerificationSent': return 'Email Verification Sent';
       default: return '';
     }
   };
@@ -70,7 +71,7 @@ const AuthForm = ({ type, onSubmit, serverError }) => {
       case 'login': return 'Sign In';
       case 'forgotPassword': return 'Send Reset Link';
       case 'resetPassword': return 'Reset Password';
-      case 'verifyEmail': return 'Verify Email';
+      case 'verifyEmail': return 'Login';
       default: return 'Submit';
     }
   };
@@ -91,6 +92,7 @@ const AuthForm = ({ type, onSubmit, serverError }) => {
               {type === 'forgotPassword' && 'Enter your email to reset your password'}
               {type === 'resetPassword' && 'Enter your new password'}
               {type === 'verifyEmail' && 'Enter your verification token'}
+                {type === 'emailVerificationSent' && 'Check your email for the verification link'}
             </p>
           </div>
 
@@ -177,6 +179,8 @@ const AuthForm = ({ type, onSubmit, serverError }) => {
                 
               )}
 
+                {type !== 'emailVerificationSent' && (
+
               <div>
                 <Label htmlFor="email" className="special-font hero-headin sm:text-2xl text-black dark:text-white">
                   <b>Email</b> <span className="text-error-500 text-red-600">*</span>
@@ -193,8 +197,10 @@ const AuthForm = ({ type, onSubmit, serverError }) => {
                   <div className="text-red-500 text-sm">{formik.errors.email}</div>
                 )}
               </div>
+                )}
 
-              {type !== 'forgotPassword' && (
+
+                {(type !== 'forgotPassword' && type !== 'emailVerificationSent') && (
                 <>
                   <Label htmlFor="password" className="special-font hero-headin sm:text-2xl text-black dark:text-white">
                     <b>Password</b> <span className="text-error-500 text-red-600">*</span>
@@ -278,17 +284,18 @@ const AuthForm = ({ type, onSubmit, serverError }) => {
                   {serverError}
                 </div>
               )}
-
-              <div>
-                <Button
-                  id="submit-form"
-                  title={getButtonText()}
-                  type="submit"
-                  leftIcon={<TiLocationArrow />}
-                  containerClass="flex-center gap-1"
-                  className="text-white bg-black"
-                />
-              </div>
+                {type !== 'emailVerificationSent' && (
+                  <div>
+                    <Button
+                      id="submit-form"
+                      title={getButtonText()}
+                      type="submit"
+                      leftIcon={<TiLocationArrow />}
+                      containerClass="flex-center gap-1"
+                      className="text-white bg-black"
+                    />
+                  </div>
+                )}
             </div>
           </form>
 
@@ -297,14 +304,27 @@ const AuthForm = ({ type, onSubmit, serverError }) => {
               <p className="text-sm text-center text-black dark:text-gray-400 sm:text-start">
                 {type === 'login' ? "Don't have an account?" : "Already have an account?"}{" "}
                 <a
-                  href={type === 'login' ? "/register" : "/login"}
+                    href={
+                      type === 'login' ? "/register" : "/login"} 
                   className="hover:text-brand-600 dark:text-brand-400 text-[#64FF07]"
                 >
                   {type === 'login' ? "Sign Up" : "Sign In"}
+
+
                 </a>
               </p>
             </div>
           )}
+            {type === 'emailVerificationSent' && (
+              <Button
+                title="Check your email"
+                className="text-white bg-black mt-4"
+                id="check-email"
+                leftIcon={<TiLocationArrow />}
+                onClick={() => window.open('https://mail.google.com/mail/u/0/?tab=rm&ogbl#inbox', '_blank')} />
+
+            )}
+
         </div>
       </div>
     </div>

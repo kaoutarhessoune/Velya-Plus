@@ -11,7 +11,7 @@ const Register = () => {
     try {
       setServerError('');
       await authService.register(values);
-      navigate('/login');
+      navigate('/email-verification-sent');
     } catch (error) {
       setServerError(error.response?.data?.message || 'Registration failed');
     }
