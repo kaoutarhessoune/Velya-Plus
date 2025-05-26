@@ -1,19 +1,19 @@
 import { useState } from "react";
 import Button from "../../components/common/Button";
-import { useNavigate } from "react-router-dom";
 import { TiLocationArrow } from "react-icons/ti";
 import ExcelApi from "../../services/excelApi";
 
-const validFileTypes = ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+const validFileTypes = [
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/vnd.ms-excel',
-  'text/csv'];
+  'text/csv'
+];
 
 const ImportData = () => {
   const [file, setFile] = useState(null);
   const [message, setMessage] = useState({ text: "", variant: "" });
   const [isLoading, setIsLoading] = useState(false);
   const [progress, setProgress] = useState(0);
-  const navigate = useNavigate();
 
   const validateFile = (file) => {
     // Check file type
@@ -57,7 +57,9 @@ const ImportData = () => {
     });
   };
 
-  const handleUpload = async () => {
+  const handleUpload = async (e) => {
+    e.preventDefault(); // Prevent default form submission to avoid page reload
+
     if (!file) {
       setMessage({ text: "Veuillez sélectionner un fichier.", variant: "error" });
       return;
@@ -79,24 +81,16 @@ const ImportData = () => {
         variant: "success" 
       });
       
-      // Reset form and redirect after success
-      setTimeout(() => {
-        resetForm();
-        navigate("/listOrdersPage");
-      }, 2000);
-      
+      // Reset form but do not redirect
+      setFile(null);
+      setProgress(0);
+      document.getElementById("formFile").value = ""; // Clear file input
+
     } catch (error) {
       handleUploadError(error);
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const resetForm = () => {
-    setFile(null);
-    setProgress(0);
-    const fileInput = document.getElementById("formFile");
-    if (fileInput) fileInput.value = "";
   };
 
   const handleUploadError = (error) => {
@@ -125,7 +119,7 @@ const ImportData = () => {
           <b>Importer des données Excel</b>
         </h2>
 
-        <form className="space-y-4">
+        <form className="space-y-4" onSubmit={handleUpload}>
           <div>
             <label
               htmlFor="formFile"
