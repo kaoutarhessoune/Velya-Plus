@@ -11,7 +11,7 @@ export const register = async (req, res) => {
   try {
     const { lname, fname, email, password } = req.body;
     console.log('Registration attempt for:', email); // Add logging
-    
+
     // Check if user already exists
     let user = await User.findOne({ email });
     if (user) {
@@ -39,7 +39,7 @@ export const register = async (req, res) => {
     const verificationUrl = `${process.env.BACKEND_URL}/api/auth/verify-email/${verificationToken}`;
     console.log('Verification URL:', verificationUrl);
 
-     await transporter.sendMail({
+    await transporter.sendMail({
       from: process.env.EMAIL_USER,
       to: user.email,
       subject: 'Verify Your Email',
@@ -51,7 +51,7 @@ export const register = async (req, res) => {
       `,
 
     });
-    
+
 
     console.log('Verification email sent to:', user.email);
 
@@ -63,7 +63,7 @@ export const register = async (req, res) => {
     res.status(201).json({ token });
   } catch (error) {
     console.error('Registration error:', error); // Detailed error logging
-    res.status(500).json({ 
+    res.status(500).json({
       message: 'Server error',
       error: error.message // Include actual error message
     });
@@ -74,7 +74,7 @@ export const register = async (req, res) => {
 export const verifyEmail = async (req, res) => {
   try {
     const { token } = req.params; // Récupérer le token depuis l'URL
-    
+
     const user = await User.findOne({ verificationToken: token });
     if (!user) {
       return res.status(400).json({ message: 'Lien de vérification invalide ou expiré' });
@@ -95,7 +95,7 @@ export const verifyEmail = async (req, res) => {
 export const login = async (req, res) => {
   try {
     const { email, password } = req.body;
-    
+
     // Check if user exists
     const user = await User.findOne({ email });
     if (!user) {
@@ -120,7 +120,8 @@ export const login = async (req, res) => {
 
     res.json({ token });
   } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    console.error('Login error :', error);
+    res.status(500).json({ message: 'Server error', details: error.message });
   }
 };
 
@@ -128,7 +129,7 @@ export const login = async (req, res) => {
 export const forgotPassword = async (req, res) => {
   try {
     const { email } = req.body;
-    
+
     const user = await User.findOne({ email });
     if (!user) {
       return res.status(400).json({ message: 'User not found' });
@@ -166,7 +167,7 @@ export const forgotPassword = async (req, res) => {
 export const resetPassword = async (req, res) => {
   try {
     const { token, password } = req.body;
-    
+
     const user = await User.findOne({
       resetPasswordToken: token,
       resetPasswordExpires: { $gt: Date.now() },

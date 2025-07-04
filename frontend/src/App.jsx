@@ -17,7 +17,7 @@ import MainPage from './pages/Landing page/MainPage';
 import HelloVelya from './pages/HelloVelya';
 import Home from './components/home/Home';
 import UserProfilePage from './pages/UserProfilePage';
-
+import ClientDashboard from './pages/AdminDashboard/ClientDashboard';
 import AppLayout from './components/layout/AppLayout';
 import Slider from "./components/Landing page/vousQuestion";
 
@@ -36,6 +36,14 @@ const CreateProductPage = lazy(() => import("./pages/Product/CreateProductPage")
 const FaqManager = lazy(() => import("./pages/FAQ/FaqManager"));
 const ContactPage = lazy(() => import("./pages/Contact/ContactPage"));
 
+const isAuthentifcated = () => {
+  return localStorage.getItem('token') ? true : false;
+};
+const isAdmin = () => {
+  try{
+    const user = JSON.parse(localStorage.getItem('user'))
+  }
+}
 function App() {
   const [token, setToken] = useState(localStorage.getItem('token') || '');
 
