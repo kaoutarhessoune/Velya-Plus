@@ -118,7 +118,18 @@ export const login = async (req, res) => {
       expiresIn: '1d',
     });
 
-    res.json({ token });
+    res.status(200).json({
+      message: 'Login successful',
+      token,
+      user: {
+        _id: user._id,
+        email: user.email,
+        role: user.role,
+        fname: user.fname,
+        lname: user.lname,
+        isVerified: user.isVerified
+      }
+    });
   } catch (error) {
     console.error('Login error :', error);
     res.status(500).json({ message: 'Server error', details: error.message });

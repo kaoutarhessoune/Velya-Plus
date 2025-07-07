@@ -11,7 +11,9 @@ const Login = ({ onLogin }) => {
     try {
       setServerError('');
       const response = await authService.login(values);
-      onLogin(response.token);
+      console.log('Response from authService.login:',response);
+      
+      onLogin(response.token,response.user);
       navigate('/profile');
     } catch (error) {
       setServerError(error.response?.data?.message || 'Login failed');

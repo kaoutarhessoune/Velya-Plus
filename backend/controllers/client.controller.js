@@ -2,7 +2,7 @@ import Client from "../models/Client.model.js";
 export const getAllClients = async (req, res) => {
     try {
         const clients = await Client.find().select('-__v');
-        res.status(200).json(Client);
+        res.status(200).json(clients);
     } catch (error) {
         console.error("error in getAllClients : " + error);
         res.status(500).json({ message: 'Error fetching clients ', error: error.message });
