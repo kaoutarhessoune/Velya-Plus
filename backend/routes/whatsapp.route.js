@@ -2,8 +2,13 @@
 import express from 'express';
 import {
     getConnectionStatus,
-    initConnection, checkSession,
-    logout, sendMessage, getQRCode, sendOfferToAllClients, sendMessageToClient
+    initConnection, 
+    checkSession,
+    logout, 
+    sendMessage, 
+    getQRCode, 
+    sendOfferToAllClients, 
+    sendMessageToClient
 } from '../controllers/whatsapp.controller.js';
 
 const router = express.Router();

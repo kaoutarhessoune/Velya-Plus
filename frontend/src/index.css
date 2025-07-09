@@ -84,6 +84,7 @@ body.dark {
   background-color: #000000;
   color: white;
 }
+
 @layer base {
   @font-face {
     font-family: "circular-web";
@@ -104,11 +105,13 @@ body.dark {
     font-family: "robert-regular";
     src: url("/fonts/robert-regular.woff2") format("woff2");
   }
-
   @font-face {
-    font-family: "zentry";
-    src: url("/fonts/zentry-regular.woff2") format("woff2");
+     
+    font-weight: bold;
+    font-style: normal;
+    font-display: swap;  
   }
+  
 }
 
 @layer utilities {

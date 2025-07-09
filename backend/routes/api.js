@@ -3,9 +3,7 @@ import { getClientStatus } from '../config/whatsappConfig.js';
 import Chat from '../models/Chat.model.js';
 
 const router = Router();
-
-
-
+ 
 // Get chat history
 router.get('/chats/:user', async (req, res) => {
   try {
