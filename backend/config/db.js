@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+mongoose.set('strictQuery', false);
 
 // Connexion à MongoDB
 export const connectDB = async () => {

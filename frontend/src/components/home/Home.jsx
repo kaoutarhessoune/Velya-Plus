@@ -1,6 +1,6 @@
 import EcommerceMetrics from "./EcommerceMetrics";
 import GeographicStats from "./GeographicStats";
-import OfferStats from "./OfferStats";
+//import OfferStats from "./OfferStats";
 
 export default function Home() {
 
@@ -17,9 +17,7 @@ export default function Home() {
       <div className="col-span-12">
         <GeographicStats />
       </div>
-      <div className="col-span-12">
-        <OfferStats />
-      </div>
+      
 
       </div>
     

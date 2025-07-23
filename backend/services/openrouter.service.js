@@ -178,7 +178,7 @@ class OpenRouterService {
   static async checkGreetings(prompt, userNumber, mainLanguage = 'arabic') {
     const lowerPrompt = prompt.toLowerCase().trim();
 
-  // Liste étendue des salutations
+    // Liste étendue des salutations
     const greetings = {
       arabic: ['salam', 'سلام', 'مرحبا', 'marhaba', 'السلام عليكم', 'اهلا', 'أهلا', 'هلا'],
       french: ['bonjour', 'salut', 'coucou', 'hello', 'hi', 'bonsoir'],
@@ -438,7 +438,7 @@ class OpenRouterService {
                 'out of stock': '⛔ Out of stock',
                 'pending': '⏳ Pending',
                 'return': '↩️ Return'
-        }
+              }
             };
 
             const statusMap = statusMaps[mainLanguage] || statusMaps.arabic;
@@ -460,7 +460,7 @@ class OpenRouterService {
                 french: `📅 Date d'expédition: ${shippedDate}\n`,
                 english: `📅 Shipping date: ${shippedDate}\n`
               }[mainLanguage];
-        }
+            }
 
             if (specificOrder.commande.deliveredAt) {
               const dateFormat = new Intl.DateTimeFormat(mainLanguage === 'arabic' ? 'ar-MA' : mainLanguage === 'french' ? 'fr-FR' : 'en-US');
@@ -1480,4 +1480,4 @@ Specialties:
   }
 }
 
-export default OpenRouterService;
+export default OpenRouterService; 

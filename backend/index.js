@@ -2,11 +2,16 @@ import express from "express";
 import cors from "cors";
 import { connectDB } from "./config/db.js";
 
+
+
 import http from "http";
 import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 import path from "path";
 import { fileURLToPath } from "url";
+import mongoose from 'mongoose'; 
+
+mongoose.set('strictQuery', false);
 
 // 📁 Initialisation
 const app = express();
@@ -41,7 +46,10 @@ import faqRoutes from './routes/faq.routes.js';
 import apiRoutes from './routes/api.js';
 import contactRoutes from './routes/contact.route.js';
 import authRoutes from "./routes/authRoutes.js";
-import clientRoutes from "./routes/client.route.js";
+import clientRoutes from './routes/client.route.js';
+
+
+
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use("/api/whatsapp", whatsappRoutes);
@@ -53,8 +61,8 @@ app.use('/api/stats', statsRoutes);
 app.use('/api', apiRoutes);
 app.use('/api/faqs', faqRoutes);
 app.use('/api/contact', contactRoutes);
-app.use('/api/clients',clientRoutes)
-// 🔁 Route de test
+app.use('/api/clients', clientRoutes);
+// 🔁Route de test
 app.get("/", (req, res) => {
     res.send("✅ API en ligne !");
 });
@@ -70,5 +78,6 @@ const PORT = process.env.PORT || 5000;
 server.listen(PORT, () => {
     console.log(`🚀 Serveur en cours sur http://localhost:${PORT}`);
 });
+app.use('/exports', express.static(path.join(__dirname, 'exports')));
 export default app;
 export { server };

@@ -59,20 +59,22 @@
     const response = await axios.get(`${API_URL}/users/${userId}`, config);
     return response.data;
   };
+const loginWithGoogle = async (googleToken) => {
+    const response = await axios.post(`${API_URL}/google`, { token: googleToken });
+    return response.data;
+};
+
+ const authService = {
+  register,
+  verifyEmail, 
+  login,
+  forgotPassword,
+  resetPassword,
+  getMe,
+  getUserById,
+  loginWithGoogle,
+};
 
 
 
-  const authService = {
-    register,
-    verifyEmail,
-    login,
-    forgotPassword,
-    resetPassword,
-    getMe,
-    getUserById,
-
-  };
-
-
-
-  export default authService;
+  export default authService; 

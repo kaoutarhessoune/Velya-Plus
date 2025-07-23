@@ -28,10 +28,10 @@ const navItems = [
     ],
   },
   {
-    name: "Importer Data",
+    name: "Importer des Données",
     icon: <FiList />,
     subItems: [
-      { name: "Exel", path: "/Importdata" },
+      { name: "Excel", path: "/Importdata" },
       { name: "List", path: "/ListOrdersPage" }
     ],
   },
@@ -49,7 +49,7 @@ const navItems = [
     ],
   },
   {
-    name: "Creation des Offres",
+    name: "Création des Offres",
     icon: <FiFileText />,
     subItems: [
       { name: "cree une offre", path: "/createOffer" },
@@ -65,7 +65,7 @@ const navItems = [
     ],
   },
   {
-    name: "FaqManager",
+    name: "Gestion des FAQ",
     icon: <FiFileText />,
     subItems: [
       { name: "FaqManager", path: "/faq" },
@@ -79,9 +79,9 @@ const navItems = [
 const othersItems = [
   {
     icon: <FiSettings />,
-    name: "paramaitre",
+    name: "Paramètres",
     subItems: [
-      { name: "profile", path: "/profile" },
+      { name: "Profile", path: "/profile" },
     ],
   },
 ];
