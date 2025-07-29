@@ -5,3 +5,4 @@ const router = express.Router();
 router.get('/', auth, getAllClients);
 router.get('/:id', auth, getClientsById);
 export default router;
+

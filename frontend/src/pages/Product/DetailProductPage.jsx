@@ -97,7 +97,7 @@ export default function Detail() {
 
     
         </div>
-        <div className="detail-info">
+        <div className="detail-info text-black ">
           {product.isFeatured ? (
             <div className="flex items-center space-x-2">
               <FaStar className="text-yellow-500 text-xl" />
@@ -111,18 +111,19 @@ export default function Detail() {
               <br /> <br />
             </div>
           )}
+    <div className="text-black space-y-1">
 
-          <p><strong>Prix  :</strong> ${product.price.toFixed(2)}</p>
-          <p><strong>SKU :</strong> {product.SKU}</p>
-          <p><strong>Catégorie :</strong> {product.category}</p>
-          <p><strong>Couleur :</strong> {product.color}</p>
-          <p><strong>Taille :</strong> {product.size}</p>
-          <p><strong>Marque :</strong> {product.brand}</p>
-          <p><strong >Description :</strong> {product.description}</p>
+  <p><strong>Prix :</strong> {product.price.toFixed(2)}DH</p>
+  <p><strong>SKU :</strong> {product.SKU}</p>
+  <p><strong>Catégorie :</strong> {product.category}</p>
+  <p><strong>Couleur :</strong> {product.color}</p>
+  <p><strong>Taille :</strong> {product.size}</p>
+  <p><strong>Marque :</strong> {product.brand}</p>
+  <p><strong>Description :</strong> {product.description}</p>
 
 
 
-          <p><strong >image Description :</strong>       {product.imageDescription && (
+          <p><strong >image Description :</strong>      {product.imageDescription && (
             <img 
               src={product.imageDescription} 
               alt={`Détail ${product.name}`}
@@ -132,7 +133,7 @@ export default function Detail() {
                 e.target.src = 'https://via.placeholder.com/300?text=Image+secondaire+non+disponible';
               }}
             />
-          )}</p>
+          )}</p> </div>
 
         </div>
       </div>

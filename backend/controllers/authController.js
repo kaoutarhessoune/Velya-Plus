@@ -2,7 +2,6 @@ import User from '../models/User.js';
 import jwt from 'jsonwebtoken';
 import transporter from "../config/email.js";
 import crypto from 'crypto';
-import sendEmail from '../config/email.js';
 import { OAuth2Client } from 'google-auth-library';
 
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -244,16 +243,16 @@ export const googleAuth = async (req, res) => {
       expiresIn: '1d',
     });
 
-    res.json({
-      token,
-      user: {
-        _id: user._id,
-        email: user.email,
-        fname: user.fname,
-        lname: user.lname,
-        isVerified: user.isVerified
-      }
-    });
+   res.status(200).json({
+  token,
+  user: {
+    _id: user._id,
+    email: user.email,
+    fname: user.fname,
+    lname: user.lname,
+    isVerified: user.isVerified
+  }
+});
 
   } catch (error) {
     console.error('Erreur Google Auth:', error);

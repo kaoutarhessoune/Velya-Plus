@@ -1,80 +1,60 @@
-import React, { useEffect, useState } from "react";
+import   { useEffect, useState } from "react";
+import axios from "axios";
 
-// Sous-composant pour lister les clients
 const ClientList = ({ clients }) => (
-    <ul className="list-disc pl-5">
-        {clients.map(client => (
-            <li key={client._id} className="mb-2">
-                {client.customerName} : ({client.customerPhone}) - {client.customerCity}, {client.customerCountry}
-            </li>
-        ))}
-    </ul>
+  <ul className="list-disc pl-5 space-y-2">
+    {clients.map(client => (
+      <li key={client._id}>
+        <strong>{client.customerName}</strong> ({client.customerPhone}) – {client.customerCity}, {client.customerCountry}
+      </li>
+    ))}
+  </ul>
 );
 
 const ClientDashboard = () => {
-    const [clients, setClients] = useState([]);
-    const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+  const [clients, setClients] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
-    useEffect(() => {
-        const fetchDashboardData = async () => {
-            try {
-                await new Promise(resolve => setTimeout(resolve, 1000)); // Simulation de chargement
-                setClients([
-                    {
-                        _id: '1',
-                        customerCity: "Agadir",
-                        customerCountry: "Maroc",
-                        customerName: "Olaya Elguarch",
-                        customerPhone: "0607521786"
-                    },
-                    {
-                        _id: '2',
-                        customerCity: "Tantan",
-                        customerCountry: "Maroc",
-                        customerName: "Kaoutar Ouchen",
-                        customerPhone: "065897412"
-                    }
-                ]);
-            } catch (err) {
-                setError(err.message || "Failed to load dashboard data.");
-            } finally {
-                setLoading(false);
-            }
-        };
+  useEffect(() => {
+    const fetchClients = async () => {
+      try {
+        const res = await axios.get("http://localhost:5000/api/clients");
+        setClients(res.data.clients);
+      } catch (err) {
+        setError(err.message || "Erreur de chargement");
+      } finally {
+        setLoading(false);
+      }
+    };
 
-        fetchDashboardData();
-    }, []);
+    fetchClients();
+  }, []);
 
-    if (loading) {
-        return <div className="p-4 text-center">Loading client dashboard...</div>;
-    }
+  return (
+    <div className="container mx-auto p-4">
+      <h1 className="text-3xl font-bold mb-6">Client Dashboard</h1>
 
-    if (error) {
-        return <div className="p-4 text-center text-red-500">{error}</div>;
-    }
+      <div className="bg-gray-100 p-6 rounded-lg shadow-md mb-6">
+        <h2 className="text-2xl font-semibold mb-2">Statistiques des Clients</h2>
+        <p>Des graphiques/statistiques viendront ici.</p>
+      </div>
 
-    return (
-        <div className="container mx-auto p-4">
-            <h1 className="text-3xl font-bold mb-6">Client Dashboard</h1>
-            <p>Welcome to the client dashboard</p>
+      <div className="bg-white p-6 rounded-lg shadow-md">
+        <h2 className="text-2xl font-semibold mb-4">Liste des Clients</h2>
 
-            <div className="bg-gray-100 p-6 rounded-lg shadow-md mb-8">
-                <h2 className="text-2xl font-semibold mb-4">Client Statistics</h2>
-                <p>Charts related to client data will be displayed here.</p>
-                {/* <DashboardCharts data={dashboardStats} /> */}
-            </div>
-
-            <div className="bg-white p-6 rounded-lg shadow-md">
-                <h2 className="text-2xl font-semibold mb-4">All Clients</h2>
-                {clients.length > 0 ? (
-                    <ClientList clients={clients} />
-                ) : (
-                    <p>No clients found.</p>
-                )}
-            </div>
-        </div>
-    );
+        {loading ? (
+          <p className="text-gray-500">Chargement...</p>
+        ) : error ? (
+          <p className="text-red-500">{error}</p>
+        ) : clients.length > 0 ? (
+          <ClientList clients={clients} />
+        ) : (
+          <p>Aucun client trouvé.</p>
+        )}
+      </div>
+    </div>
+  );
 };
 
 export default ClientDashboard;

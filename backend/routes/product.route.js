@@ -54,6 +54,7 @@ router.route("/:id/toggle-active")
 
 router.route("/:SKU")
   .delete(productController.deleteProduct);
+router.get("/count", productController.getProductCount);
 
 router.patch('/:id/toggle-active', productController.toggleProductActive);
 

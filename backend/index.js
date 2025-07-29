@@ -1,9 +1,6 @@
 import express from "express";
 import cors from "cors";
 import { connectDB } from "./config/db.js";
-
-
-
 import http from "http";
 import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
@@ -48,6 +45,8 @@ import contactRoutes from './routes/contact.route.js';
 import authRoutes from "./routes/authRoutes.js";
 import clientRoutes from './routes/client.route.js';
 
+import publicClientRoutes from './routes/publicClient.route.js';
+app.use('/public/clients', publicClientRoutes);
 
 
 app.use('/api/auth', authRoutes);

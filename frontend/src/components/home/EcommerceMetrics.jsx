@@ -29,8 +29,18 @@ export default function EcommerceMetrics() {
     <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#64FF07]"></div>
     <p className="mt-4 text-black dark:text-gray-100">Chargement des produits...</p>
   </div>;
-  if (error) return <div className="text-center py-8 text-red-500">Error: {error}</div>;
-  if (!stats) return <div className="text-center py-8">No data available</div>;
+  if (error) return (
+  <div className="text-center py-8">
+    <p className="text-red-500 mb-4">Error: {error}</p>
+    <button 
+      onClick={() => window.location.reload()}
+      className="bg-[#64FF07] px-4 py-2 rounded-lg"
+    >
+      Réessayer
+    </button>
+  </div>
+);
+ if (!stats) return <div className="text-center py-8">No data available</div>;
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
@@ -50,11 +60,11 @@ export default function EcommerceMetrics() {
 
       />
       <MetricCard
-        title="products"
+        title="Products"
         value={stats.totalProducts}
         icon="/icons/box.svg"
-        change={stats.changes.products}
-        trend={stats.changes.products >= 0 ? 'up' : 'down'}
+        change={stats.changes.products || 0}
+        trend={(stats.changes.products || 0) >= 0 ? 'up' : 'down'}
       />
       <MetricCard
         title="New Users"

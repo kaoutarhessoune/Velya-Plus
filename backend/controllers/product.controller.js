@@ -80,56 +80,7 @@ export const getAllProducts = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
-};
-/*
-export const getAllProducts = async (req, res) => {
-  try {
-    const { featured, active, category, brand, search, sort, page = 1, limit = 10 } = req.query;
-    
-    const query = {};
-    
-    if (featured) query.isFeatured = featured === 'true';
-    if (active) query.isActive = active === 'true';
-    if (category) query.category = category;
-    if (brand) query.brand = brand;
-    
-    if (search) {
-      query.$or = [
-        { name: { $regex: search, $options: 'i' } },
-        { description: { $regex: search, $options: 'i' } },
-        { SKU: { $regex: search, $options: 'i' } }
-      ];
-    }
-    
-    const sortOptions = {};
-    if (sort) {
-      const sortFields = sort.split(',');
-      sortFields.forEach(field => {
-        const [key, order] = field.split(':');
-        sortOptions[key] = order === 'desc' ? -1 : 1;
-      });
-    } else {
-      sortOptions.createdAt = -1; // Default sort by newest
-    }
-    
-    const products = await Product.find(query)
-      .sort(sortOptions)
-      .limit(parseInt(limit))
-      .skip((parseInt(page) - 1) * parseInt(limit));
-    
-    const total = await Product.countDocuments(query);
-    
-    res.json({
-      products,
-      total,
-      page: parseInt(page),
-      pages: Math.ceil(total / parseInt(limit))
-    });
-  } catch (error) {
-    res.status(500).json({ message: error.message });
-  }
-};
-*/
+}; 
 // Get a single product by ID
 export const getProductById = async (req, res) => {
   try {
@@ -302,9 +253,7 @@ export const getProductsByCategory = async (req, res) => {
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
-};
-
-// Search products
+}; 
 export const searchProducts = async (req, res) => {
   try {
     const { query } = req.query;
@@ -318,6 +267,14 @@ export const searchProducts = async (req, res) => {
       isActive: true
     }).limit(10);
     res.json(products);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+}; 
+export const getProductCount = async (req, res) => {
+  try {
+    const count = await Product.countDocuments();
+    res.json({ totalProducts: count });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

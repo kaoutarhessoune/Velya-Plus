@@ -64,6 +64,7 @@ const productSchema = new mongoose.Schema(
 
   },
   {
+    collection: "products",
     timestamps: true,
     toJSON: {
       virtuals: true,

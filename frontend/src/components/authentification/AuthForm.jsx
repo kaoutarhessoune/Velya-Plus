@@ -11,7 +11,7 @@ import AuthLayout from './AuthPageLayout';
 import "../../index.css";
 const clientId = '429154079736-k1get08gnue3gm2kjcli0frjibse90k4.apps.googleusercontent.com';  
 
-const AuthForm = ({ type, onSubmit, serverError }) => {
+const AuthForm = ({ type, onSubmit, serverError,onLogin }) => {
   const [showPassword, setShowPassword] = useState(false);
   const [isChecked, setIsChecked] = useState(false);
   const navigate = useNavigate(); // Hook pour navigation
@@ -102,6 +102,7 @@ const AuthForm = ({ type, onSubmit, serverError }) => {
         localStorage.setItem('token', data.token);
         // Par exemple, tu peux appeler une fonction pour mettre à jour l'état user
         alert('Connexion Google réussie !');
+        onLogin(data.token, data.user); 
         navigate('/home');
       } else {
         alert(data.message || 'Erreur lors de la connexion Google');
@@ -164,27 +165,33 @@ const AuthForm = ({ type, onSubmit, serverError }) => {
               </>
             )}
 
-            {type === 'register' && (
-              <>
-                <div className="grid grid-cols-1 gap-3">
-                  <button className="inline-flex items-center justify-center py-3 text-sm font-normal text-black transition-colors bg-[#64FF07] rounded-lg px-7 hover:bg-gray-200 hover:text-gray-800 dark:bg-[#64FF07] dark:text-white/90 dark:hover:bg-white/10">
-                    <img src="/icons/google-icon.svg" alt="google" className="w-6 h-6 mr-2" />
-                    Sign in with Google
-                  </button>
-                </div>
+           {type === 'register' && (
+  <>
+    <GoogleOAuthProvider clientId={clientId}>
+      <div className="grid grid-cols-1 gap-3">
+        <GoogleLogin
+          onSuccess={handleGoogleLoginSuccess}
+          onError={handleGoogleLoginError}
+          useOneTap
+          text="signup_with"
+          size="large"
+        />
+      </div>
+    </GoogleOAuthProvider>
 
-                <div className="relative py-1 sm:py-1">
-                  <div className="absolute inset-0 flex items-center m-0 p-0">
-                    <div className="w-full border-t border-[#64FF07] dark:border-[#64FF07]"></div>
-                  </div>
-                  <div className="relative flex justify-center text-sm">
-                    <span className="p-1 text-gray-500 bg-white dark:bg-black sm:px-0 sm:py-0">
-                      Or
-                    </span>
-                  </div>
-                </div>
-              </>
-            )}
+    <div className="relative py-1 sm:py-1">
+      <div className="absolute inset-0 flex items-center m-0 p-0">
+        <div className="w-full border-t border-[#64FF07] dark:border-[#64FF07]"></div>
+      </div>
+      <div className="relative flex justify-center text-sm">
+        <span className="p-1 text-gray-500 bg-white dark:bg-black sm:px-0 sm:py-0">
+          Or
+        </span>
+      </div>
+    </div>
+  </>
+)}
+
 
             <form onSubmit={formik.handleSubmit}>
               <div className="space-y-6">
