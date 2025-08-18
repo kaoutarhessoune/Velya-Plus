@@ -9,6 +9,9 @@ import ResetPassword from './pages/authentification/ResetPassword';
 import VerifyEmail from './pages/authentification/VerifyEmail';
 import EmailVerified from './pages/authentification/EmailVerified';
 import EmailVerificationSent from './pages/authentification/EmailVerificationSent';
+import CustomersPage from './pages/Data/CustomersPage';
+import ProductsPage from './pages/Data/ProductsPage';
+
 
 import { SidebarProvider } from "./components/layout/SidebarContext";
 import { ThemeProvider } from "./components/common/themeContext";
@@ -23,7 +26,7 @@ import Slider from "./components/Landing page/vousQuestion";
 
 
 const ImportData = lazy(() => import("./pages/Excel/ImportData"));
-const ListOrdersPage = lazy(() => import("./pages/Data/ListOrdersPage"));
+const ListOrdersPage = lazy(() => import("./pages/Data/OrdersPage"));
 const WhatsAppConnectionPage = lazy(() => import("./pages/WhatsApp/WhatsAppConnectionPage"));
 const CreateOfferPage = lazy(() => import("./pages/Offer/CreateOfferPage"));
 const OffersListPage = lazy(() => import("./pages/Offer/OffersListPage"));
@@ -35,6 +38,13 @@ const Productl = lazy(() => import("./pages/Product/DetailProductPage"));
 const CreateProductPage = lazy(() => import("./pages/Product/CreateProductPage"));
 const FaqManager = lazy(() => import("./pages/FAQ/FaqManager"));
 const ContactPage = lazy(() => import("./pages/Contact/ContactPage"));
+const OrdersPage = lazy(() => import("./pages/Data/OrdersPage"));
+const UsersTable = lazy(() => import("./pages/Data/UsersTable"));
+const MessagesTable = lazy(() => import("./pages/Data/MessagesTable"));
+const OffersTable = lazy(() => import("./pages/Data/OffersTable"));
+
+
+
 
 const isAuthentifcated = () => {
   const storedToken = localStorage.getItem('token');
@@ -102,6 +112,8 @@ function App() {
               <Route path="/email-verification-sent" element={<EmailVerificationSent />} />
               <Route path="/contact" element={<ContactPage />} />
               <Route path="/Slider" element={<Slider />} />
+              
+
 
 
 
@@ -110,6 +122,12 @@ function App() {
 
 
               <Route element={<AppLayout token={token} onLogout={handleLogout} />}>
+                <Route path="/orders" element={<OrdersPage />} />
+                <Route path="/clients" element={<CustomersPage/>} />
+                <Route path="/products" element={<ProductsPage />} />
+                <Route path="/users" element={<UsersTable />} />
+                <Route path="/messages" element={<MessagesTable />} />
+                <Route path="/offers" element={<OffersTable />} />
                 <Route path="/dashboard" element={<HelloVelya />} />
                 <Route path="/home" element={<Home />} />
                 <Route path="/profile" element={<UserProfilePage token={token} />} />

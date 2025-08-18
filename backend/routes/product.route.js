@@ -13,7 +13,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
   storage,
-  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit (comme indiqué dans votre commentaire)
+  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 });
 
 // Product routes
@@ -36,24 +36,21 @@ router.route("/search")
 router.route("/category/:category")
   .get(productController.getProductsByCategory);
 
-router.route("/:id")
-  .get(productController.getProductById)
+router.get("/id/:id", productController.getProductById); // ✅ Modifié ici
+
+router.route("/sku/:sku")
+  .get(productController.getProductBySKU);
 
 router.route("/:SKU")
   .put(upload.fields([
     { name: 'imageProduct', maxCount: 1 },
     { name: 'imageDescription', maxCount: 1 }
   ]),
-    productController.updateProduct);
-
-router.route("/sku/:sku")
-  .get(productController.getProductBySKU);
+    productController.updateProduct)
+  .delete(productController.deleteProduct);
 
 router.route("/:id/toggle-active")
   .put(productController.toggleProductActive);
-
-router.route("/:SKU")
-  .delete(productController.deleteProduct);
 
 router.patch('/:id/toggle-active', productController.toggleProductActive);
 

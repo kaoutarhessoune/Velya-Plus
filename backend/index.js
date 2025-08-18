@@ -47,9 +47,15 @@ import apiRoutes from './routes/api.js';
 import contactRoutes from './routes/contact.route.js';
 import authRoutes from "./routes/authRoutes.js";
 import clientRoutes from './routes/client.route.js';
+import commandeRoutes from './routes/commandeRoutes.js'; 
+import publicClientRoutes from './routes/publicClient.route.js';
+import userRoutes from './routes/user.routes.js';
 
 
 
+
+
+app.use('/api/commandes', commandeRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use("/api/whatsapp", whatsappRoutes);
@@ -62,6 +68,9 @@ app.use('/api', apiRoutes);
 app.use('/api/faqs', faqRoutes);
 app.use('/api/contact', contactRoutes);
 app.use('/api/clients', clientRoutes);
+app.use('/public/clients', publicClientRoutes);
+app.use('/public/users', userRoutes);
+
 // 🔁Route de test
 app.get("/", (req, res) => {
     res.send("✅ API en ligne !");

@@ -1,18 +1,16 @@
-import mongoose from 'mongoose';
+import mongoose from "mongoose";
 
+const commandeSchema = new mongoose.Schema({
+  leadID: String,
+  status: String,
+  createdAt: Date,
+  shippedAt: Date,
+  deliveredAt: Date,
+  returnedAt: Date,
+  statusMsg: Boolean,
+  updatedAt: Date
+}, { timestamps: true });
 
-const CommandeSchema = new mongoose.Schema({
-    leadID: {
-        type: Number, required: true, unique: true
-    },
-    status: { type: String, required: true },
-    statusMsg: { type: Boolean, default: false },
-    shippedAt: { type: Date, default: null },
-    deliveredAt: { type: Date, default: null },
-    returnedAt: { type: Date, default: null }
-
-}, { timestamps: true, strict: false }); 
-
-const Commande = mongoose.model('Commande', CommandeSchema);
+const Commande = mongoose.model("Commande", commandeSchema);
 
 export default Commande;

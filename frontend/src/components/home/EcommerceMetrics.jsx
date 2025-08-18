@@ -1,11 +1,16 @@
+//EcommerceMetrrics.jsx
 import Badge from "./Badge";
 import { useState, useEffect } from 'react';
+import { useNavigate } from "react-router-dom";
+
 
 export default function EcommerceMetrics() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const navigate = useNavigate();
 
+ 
   useEffect(() => {
     const fetchDashboardStats = async () => {
       try {
@@ -33,35 +38,39 @@ export default function EcommerceMetrics() {
   if (!stats) return <div className="text-center py-8">No data available</div>;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6">
       <MetricCard
         title="Customers"
         value={stats.totalClients}
         icon="/icons/Customers.svg"
         change={stats.changes.clients}
         trend={stats.changes.clients >= 0 ? 'up' : 'down'}
+        onClick={() => navigate("/clients")}
       />
       <MetricCard
         title="Orders"
         value={stats.totalOrders}
         icon="/icons/message-send.svg"
         change={stats.changes.orders}
-        trend={stats.changes.orders >= 0 ? 'up' : 'down'}
-
+        trend={stats.changes.orders >= 0 ? "up" : "down"}
+        onClick={() => navigate("/orders")}
       />
+
       <MetricCard
         title="products"
         value={stats.totalProducts}
         icon="/icons/box.svg"
         change={stats.changes.products}
         trend={stats.changes.products >= 0 ? 'up' : 'down'}
+        onClick={() => navigate("/products")}
       />
       <MetricCard
-        title="New Users"
+        title="Users"
         value={stats.newClientsLastMonth}
         icon="/icons/Customers.svg"
         change={stats.changes.newClients}
         trend={stats.changes.newClients >= 0 ? 'up' : 'down'}
+        onClick={() => navigate("/users")}
       />
       <MetricCard
         title="Messages"
@@ -69,6 +78,7 @@ export default function EcommerceMetrics() {
         icon="/icons/message-send.svg"
         change={stats.changes.messages}
         trend={stats.changes.messages >= 0 ? 'up' : 'down'}
+        onClick={() => navigate("/messages")}
       />
       <MetricCard
         title="Offers"
@@ -76,14 +86,17 @@ export default function EcommerceMetrics() {
         icon="/icons/box.svg"
         change={stats.changes.offers}
         trend={stats.changes.offers >= 0 ? 'up' : 'down'}
+        onClick={() => navigate("/offers")}
       />
     </div>
   );
 }
-
-function MetricCard({ title, value, icon, change, trend }) {
+function MetricCard({ title, value, icon, change, trend, onClick }) {
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
+    <div
+      className="cursor-pointer rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 hover:shadow-md transition"
+      onClick={onClick}
+    >
       <div className="flex items-center justify-center w-12 h-12 bg-gray-100 rounded-xl dark:bg-gray-800">
         <img
           src={icon}
@@ -107,10 +120,9 @@ function MetricCard({ title, value, icon, change, trend }) {
             alt={`Arrow ${trend}`}
             className="w-4 h-4 "
           />
-              <span className="text-sm text-gray-500 dark:text-gray-400">
+          <span className="text-sm text-gray-500 dark:text-gray-400">
             {change}%
           </span>
-
         </Badge>
       </div>
     </div>

@@ -1,6 +1,6 @@
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect, useCallback } from "react";
 
-const SidebarContext = createContext(undefined);
+const SidebarContext = createContext();
 
 export const useSidebar = () => {
   const context = useContext(SidebarContext);
@@ -11,71 +11,56 @@ export const useSidebar = () => {
 };
 
 export const SidebarProvider = ({ children }) => {
-  // Regroupement de l'état de la sidebar dans un seul objet
-  const [sidebarState, setSidebarState] = useState({
-    isExpanded: true,
+  const [state, setState] = useState({
+    isExpanded: false, // Changé à false par défaut
     isMobileOpen: false,
-    isMobile: false,
     isHovered: false,
-    activeItem: null,
-    openSubmenu: null,
+    isCollapsed: true // Nouvel état pour gérer l'affichage minimaliste
   });
 
-  // Fonction pour mettre à jour une propriété spécifique de l'état
-  const setSidebarStateProperty = (property, value) => {
-    setSidebarState((prevState) => ({
-      ...prevState,
-      [property]: value,
+  const checkMobile = useCallback(() => {
+    return window.innerWidth < 768;
+  }, []);
+
+  const toggleSidebar = useCallback(() => {
+    setState(prev => ({
+      ...prev,
+      isExpanded: !prev.isExpanded,
+      isCollapsed: !prev.isCollapsed
     }));
-  };
+  }, []);
+
+  const toggleMobileSidebar = useCallback(() => {
+    setState(prev => ({
+      ...prev,
+      isMobileOpen: !prev.isMobileOpen,
+      isCollapsed: !prev.isMobileOpen // On montre tout quand le menu mobile est ouvert
+    }));
+  }, []);
 
   useEffect(() => {
     const handleResize = () => {
-      const mobile = window.innerWidth < 768;
-      setSidebarStateProperty("isMobile", mobile);
-
-      if (!mobile) {
-        setSidebarStateProperty("isMobileOpen", false); // Fermer la sidebar mobile lors du passage à une taille plus grande
-      }
+      const isMobile = checkMobile();
+      setState(prev => ({
+        ...prev,
+        isExpanded: !isMobile && !prev.isCollapsed,
+        isMobileOpen: isMobile && prev.isMobileOpen,
+        isCollapsed: isMobile ? true : prev.isCollapsed
+      }));
     };
 
-    handleResize();
-    window.addEventListener("resize", handleResize);
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-    };
-  }, []);
-
-  // Fonctions pour gérer la sidebar et les sous-menus
-  const toggleSidebar = () => {
-    setSidebarStateProperty("isExpanded", (prev) => !prev);
-  };
-
-  const toggleMobileSidebar = () => {
-    setSidebarStateProperty("isMobileOpen", (prev) => !prev);
-  };
-
-  const toggleSubmenu = (item) => {
-    setSidebarStateProperty("openSubmenu", (prev) => (prev === item ? null : item));
-  };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [checkMobile]);
 
   return (
-    <SidebarContext.Provider
-      value={{
-        // Utilisation des états regroupés
-        isExpanded: sidebarState.isMobile ? false : sidebarState.isExpanded,
-        isMobileOpen: sidebarState.isMobileOpen,
-        isHovered: sidebarState.isHovered,
-        activeItem: sidebarState.activeItem,
-        openSubmenu: sidebarState.openSubmenu,
-        toggleSidebar,
-        toggleMobileSidebar,
-        setIsHovered: (hovered) => setSidebarStateProperty("isHovered", hovered),
-        setActiveItem: (item) => setSidebarStateProperty("activeItem", item),
-        toggleSubmenu,
-      }}
-    >
+    <SidebarContext.Provider value={{
+      ...state,
+      toggleSidebar,
+      toggleMobileSidebar,
+      setIsHovered: (isHovered) => setState(prev => ({ ...prev, isHovered })),
+      toggleCollapsed: () => setState(prev => ({ ...prev, isCollapsed: !prev.isCollapsed }))
+    }}>
       {children}
     </SidebarContext.Provider>
   );

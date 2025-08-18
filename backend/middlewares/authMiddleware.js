@@ -1,22 +1,23 @@
 import jwt from 'jsonwebtoken';
 
-export const auth = async (req, res, next) => {
-  console.log('Auth middleware triggered'); // Add logging
+const auth = async (req, res, next) => {
+  console.log('Auth middleware triggered');
   try {
-    const token = req.header('Authorization').replace('Bearer ', '');
-    if (!token) {
-      console.log('No token provided'); // Add logging
-      return res.status(401).json({ message: 'No token provided' });
+    const authHeader = req.header('Authorization');
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      console.log('No or malformed token provided');
+      return res.status(401).json({ message: 'No token provided or malformed' });
     }
-    console.log('Token received:', token); // Add logging
+
+    const token = authHeader.replace('Bearer ', '');
+    console.log('Token received:', token);
+
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.userId = decoded.userId;
     next();
   } catch (error) {
+    console.error('Authentication error:', error);
     res.status(401).json({ message: 'Please authenticate' });
   }
 };
-
 export default auth;
-
-

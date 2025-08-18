@@ -1,7 +1,9 @@
-import express from "express";
-import { getAllClients, getClientsById } from "../controllers/client.controller.js";
-import auth from "../middlewares/authMiddleware.js";
+import express from 'express';
+import { getAllClients, getClientsById } from '../controllers/client.controller.js';
+
 const router = express.Router();
-router.get('/', auth, getAllClients);
-router.get('/:id', auth, getClientsById);
+
+router.get("/", getAllClients);
+router.get("/:id", getClientsById);
+
 export default router;

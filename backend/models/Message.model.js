@@ -12,7 +12,6 @@ const messageSchema = new mongoose.Schema({
     trim: true
   },
 
-  // Champs ajoutés pour l’analyse des messages
   sender: {
     type: String,
     enum: ['client', 'bot'],

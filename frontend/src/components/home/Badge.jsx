@@ -1,4 +1,4 @@
-
+//Badege.jsx
 const Badge = ({
   variant = "light",
   color = "primary",
