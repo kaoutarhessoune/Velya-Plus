@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import Button from "../../components/common/Button";
 import { FaWhatsapp, FaQrcode, FaSyncAlt, FaTimes, FaExternalLinkAlt } from "react-icons/fa";
 
+
+const API_BASE_URL = window.REACT_APP_API_URL || 'http://localhost:5000';
+
 const WhatsAppConnection = () => {
   const [connection, setConnection] = useState({
     status: "disconnected",
@@ -11,54 +14,65 @@ const WhatsAppConnection = () => {
   });
   const [isLoading, setIsLoading] = useState(false);
   const [isOpeningWhatsApp, setIsOpeningWhatsApp] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
 
   const fetchStatus = async () => {
     try {
-      const response = await fetch("http://localhost:5000/api/whatsapp/status");
-      const data = await response.json();
+      const response = await fetch(`${API_BASE_URL}/api/whatsapp/status`, {
+        credentials: 'include' // Important for cookies/sessions
+      });
 
+      if (!response.ok) throw new Error(`HTTP error! Status: ${response.status}`);
+
+      const data = await response.json();
       setConnection({
-        status: data.status,
-        qrCode: data.qrCode,
-        error: data.error,
-        sessionInfo: data.sessionInfo || null
+        status: data.status || "disconnected",
+        qrCode: data.qrCode || null,
+        error: null, // Clear previous errors on success
+        sessionInfo: data.userInfo || null // Match your backend response structure
       });
     } catch (err) {
-      console.error("Error fetching status:", err);
+      console.error("Status fetch error:", err);
       setConnection(prev => ({
         ...prev,
-        error: "Failed to fetch status"
+        error: err.message || "Failed to connect to server"
       }));
     }
   };
 
-  const initConnection = async () => {
-    setIsLoading(true);
-    try {
-      const response = await fetch("http://localhost:5000/api/whatsapp/init", {
-        method: "POST"
-      });
-      const data = await response.json();
-
-      if (data.error) {
-        setConnection(prev => ({
-          ...prev,
-          error: data.error
-        }));
-      } else {
-        // Vérifier l'état après 1 seconde
-        setTimeout(fetchStatus, 1000);
+const initConnection = async () => {
+  setIsLoading(true);
+  try {
+    const response = await fetch(`${API_BASE_URL}/api/whatsapp/init`, {
+      method: "POST",
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json'
       }
-    } catch (err) {
-      console.error("Error initializing connection:", err);
-      setConnection(prev => ({
-        ...prev,
-        error: "Failed to initialize connection"
-      }));
-    } finally {
-      setIsLoading(false);
+    });
+
+    if (!response.ok) {
+      const errorData = await response.json();
+      throw new Error(errorData.message || "Initialization failed");
     }
-  };
+
+    // Wait longer before first status check
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    await fetchStatus();
+
+  } catch (err) {
+    console.error("Connection error:", err);
+    setConnection(prev => ({
+      ...prev,
+      status: "disconnected",
+      error: err.message.includes('ECONNREFUSED') 
+        ? "Backend service unavailable" 
+        : err.message
+    }));
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   const disconnect = async () => {
     setIsLoading(true);
@@ -103,15 +117,34 @@ const WhatsAppConnection = () => {
   };
 
   useEffect(() => {
-    fetchStatus();
-    const interval = setInterval(fetchStatus, 5000);
+    const fetchWithRetry = async () => {
+      await fetchStatus();
+      if (connection.status !== "connected" && retryCount < 3) {
+        setTimeout(() => {
+          setRetryCount(c => c + 1);
+        }, 5000);
+      }
+    };
+
+    fetchWithRetry();
+    const interval = setInterval(fetchWithRetry, 15000); // Slower polling after initial tries
+
     return () => clearInterval(interval);
-  }, []);
+  }, [retryCount]);
 
   const renderStatus = () => {
+    if (isLoading && connection.status === "disconnected") {
+      return (
+        <div className="flex flex-col items-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-green-500 mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-300">Initializing connection...</p>
+        </div>
+      );
+    }
     switch (connection.status) {
       case "connected":
         return (
+
           <div className="bg-transparent dark:bg-black flex flex-col items-center">
             <FaWhatsapp className="text-green-500 text-6xl mb-4" />
             <h3 className="text-2xl text-black dark:text-gray-100">Connecté à WhatsApp</h3>
@@ -172,8 +205,8 @@ const WhatsAppConnection = () => {
 
         {connection.error && (
           <div className={`mt-4 px-4 py-3 rounded-lg text-sm font-medium ${connection.status === "connected"
-              ? "bg-green-100 text-green-800 dark:bg-green-700 dark:text-green-100"
-              : "bg-red-100 text-red-800 dark:bg-red-700 dark:text-red-100"
+            ? "bg-green-100 text-green-800 dark:bg-green-700 dark:text-green-100"
+            : "bg-red-100 text-red-800 dark:bg-red-700 dark:text-red-100"
             }`}>
             {connection.error}
           </div>
@@ -188,27 +221,33 @@ const WhatsAppConnection = () => {
             <Button
               onClick={initConnection}
               leftIcon={isLoading ? <FaSyncAlt className="animate-spin" /> : <FaQrcode />}
-              title={isLoading ? "Connexion..." : "Connecter"}
-              className="text-white bg-black hover:bg-gray-800"
+              title={
+                isLoading ? "Connecting..." :
+                  connection.status === "connecting" ? "Awaiting QR Scan" : "Connect"
+              }
+              className={`text-white ${connection.status === "connecting" ?
+                  "bg-yellow-600 hover:bg-yellow-700" :
+                  "bg-green-600 hover:bg-green-700"
+                }`}
               disabled={isLoading || connection.status === "connecting"}
             />
           ) : (
-              <>
-                <Button
-                  onClick={disconnect}
+            <>
+              <Button
+                onClick={disconnect}
                 leftIcon={<FaTimes />}
-                  title="Déconnecter"
-                  className="text-white bg-red-600 hover:bg-red-700"
+                title="Déconnecter"
+                className="text-white bg-red-600 hover:bg-red-700"
                 disabled={isLoading}
-                />
-                <Button
-                  onClick={openWhatsAppWeb}
-                  leftIcon={isOpeningWhatsApp ? <FaSyncAlt className="animate-spin" /> : <FaExternalLinkAlt />}
-                  title={isOpeningWhatsApp ? "Ouverture..." : "Ouvrir WhatsApp"}
-                  className="text-white bg-green-600 hover:bg-green-700"
-                  disabled={isOpeningWhatsApp}
-                />
-              </>
+              />
+              <Button
+                onClick={openWhatsAppWeb}
+                leftIcon={isOpeningWhatsApp ? <FaSyncAlt className="animate-spin" /> : <FaExternalLinkAlt />}
+                title={isOpeningWhatsApp ? "Ouverture..." : "Ouvrir WhatsApp"}
+                className="text-white bg-green-600 hover:bg-green-700"
+                disabled={isOpeningWhatsApp}
+              />
+            </>
           )}
 
           <Button
@@ -221,7 +260,7 @@ const WhatsAppConnection = () => {
         </div>
 
         <div className="text-xs text-center text-gray-500 dark:text-gray-400 mt-6">
-          {connection.status === "connected" 
+          {connection.status === "connected"
             ? "Les messages seront envoyés automatiquement lors du traitement des commandes"
             : "Assurez-vous que votre téléphone est connecté à Internet pendant la configuration"}
         </div>

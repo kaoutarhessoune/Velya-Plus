@@ -1,7 +1,9 @@
+// src/components/home/EcommerceMetrics.jsx
 import Badge from "./Badge";
 import { useState, useEffect } from 'react';
 
-export default function EcommerceMetrics() {
+// Receive onCardClick prop from the parent (Dashboard.jsx)
+export default function EcommerceMetrics({ onCardClick }) { 
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -21,7 +23,6 @@ export default function EcommerceMetrics() {
         setLoading(false);
       }
     };
-
     fetchDashboardStats();
   }, []);
 
@@ -34,12 +35,14 @@ export default function EcommerceMetrics() {
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
+      {/* Pass the onCardClick handler to each MetricCard */}
       <MetricCard
         title="Customers"
         value={stats.totalClients}
         icon="/icons/Customers.svg"
         change={stats.changes.clients}
         trend={stats.changes.clients >= 0 ? 'up' : 'down'}
+        onClick={() => onCardClick('clients')} // Call onCardClick with view name
       />
       <MetricCard
         title="Orders"
@@ -47,7 +50,7 @@ export default function EcommerceMetrics() {
         icon="/icons/message-send.svg"
         change={stats.changes.orders}
         trend={stats.changes.orders >= 0 ? 'up' : 'down'}
-
+        onClick={() => onCardClick('orders')} // Call onCardClick with view name
       />
       <MetricCard
         title="products"
@@ -55,6 +58,7 @@ export default function EcommerceMetrics() {
         icon="/icons/box.svg"
         change={stats.changes.products}
         trend={stats.changes.products >= 0 ? 'up' : 'down'}
+        onClick={() => onCardClick('products')} // Call onCardClick with view name
       />
       <MetricCard
         title="New Users"
@@ -62,6 +66,7 @@ export default function EcommerceMetrics() {
         icon="/icons/Customers.svg"
         change={stats.changes.newClients}
         trend={stats.changes.newClients >= 0 ? 'up' : 'down'}
+        onClick={() => onCardClick('new-users')} // Call onCardClick with view name
       />
       <MetricCard
         title="Messages"
@@ -69,6 +74,7 @@ export default function EcommerceMetrics() {
         icon="/icons/message-send.svg"
         change={stats.changes.messages}
         trend={stats.changes.messages >= 0 ? 'up' : 'down'}
+        onClick={() => onCardClick('messages')} // Call onCardClick with view name
       />
       <MetricCard
         title="Offers"
@@ -76,14 +82,20 @@ export default function EcommerceMetrics() {
         icon="/icons/box.svg"
         change={stats.changes.offers}
         trend={stats.changes.offers >= 0 ? 'up' : 'down'}
+        onClick={() => onCardClick('offers')} // Call onCardClick with view name
       />
     </div>
   );
 }
 
-function MetricCard({ title, value, icon, change, trend }) {
+// The MetricCard component now receives an onClick prop
+function MetricCard({ title, value, icon, change, trend, onClick }) { 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6">
+    // Use a div with onClick, NOT a Link
+    <div 
+      className="rounded-2xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-white/[0.03] md:p-6 cursor-pointer" 
+      onClick={onClick} // Attach the onClick handler here
+    >
       <div className="flex items-center justify-center w-12 h-12 bg-gray-100 rounded-xl dark:bg-gray-800">
         <img
           src={icon}
@@ -91,7 +103,6 @@ function MetricCard({ title, value, icon, change, trend }) {
           className="w-6 h-6 text-gray-800 dark:text-white/90"
         />
       </div>
-
       <div className="flex items-end justify-between mt-5">
         <div>
           <span className="text-sm text-gray-500 dark:text-gray-400">
@@ -107,10 +118,9 @@ function MetricCard({ title, value, icon, change, trend }) {
             alt={`Arrow ${trend}`}
             className="w-4 h-4 "
           />
-              <span className="text-sm text-gray-500 dark:text-gray-400">
+          <span className="text-sm text-gray-500 dark:text-gray-400">
             {change}%
           </span>
-
         </Badge>
       </div>
     </div>
