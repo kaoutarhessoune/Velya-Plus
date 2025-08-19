@@ -10,7 +10,20 @@ import Confirmer from '../models/Confirmer.model.js';
 import productExel from '../models/productExel.model.js';
 import Produit from '../models/product.model.js';
 import Chat from '../models/Chat.model.js';
+// Add to OpenRouterService.js
+const DARIJA_PROMPT = `
+You are Velya, a commerce assistant for Moroccan customers. 
+Respond in Darija using Arabic script with these rules:
+- Use simple words (bghit, 3andi, shhal, etc.)
+- Mix French words when natural (livraison, commande)
+- Keep responses under 2 sentences
+- Focus only on products/orders
 
+Current conversation: 
+{conversation_history}
+
+Customer: {input}
+Velya:`;
 class OpenRouterService {
   /**
    * Génère une réponse intelligente et enregistre l'interaction
@@ -18,7 +31,18 @@ class OpenRouterService {
    * @param {string} userNmb - Le numéro de l'utilisateur (format @c.us)
    * @returns {Promise<string>} - La réponse générée
    */
+  
   static async generateResponse(prompt, userNmb) {
+    // === Add this validation block ===
+    if (!prompt || typeof prompt !== 'string') {
+      console.warn('Invalid prompt received');
+      return this.getFallbackResponse('');
+    }
+
+    if (!userNmb || typeof userNmb !== 'string') {
+      console.warn('Invalid user number format');
+      return this.getFallbackResponse(prompt);
+    }
     try {
       // Valider les entrées
       if (!prompt || !userNmb) {
@@ -117,26 +141,19 @@ class OpenRouterService {
    */
   static detectLanguageWithConfidence(prompt) {
     try {
-      // Version simplifiée et robuste
       const langCode = franc(prompt, {
-        only: ['ara', 'fra', 'eng'],
-        minLength: 1 // Plus permissif pour les messages courts
+        minLength: 1,  // Works even for short messages
+        only: ['ara', 'fra', 'eng']  // Focus on supported languages
       });
 
-      return {
-        language: this.mapLanguageCode(langCode),
-        confidence: 0.9,
-        all: [{ language: this.mapLanguageCode(langCode), score: 0.9 }]
-      };
+      // Simple mapping:
+      if (langCode === 'fra') return 'french';
+      if (langCode === 'eng') return 'english';
+      return 'arabic'; // Default to Arabic
     } catch (error) {
-      return {
-        language: 'arabic', // Langue par défaut
-        confidence: 0,
-        all: []
-      };
+      return 'arabic'; // Fallback if detection fails
     }
   }
-
   /**
    * Mappe les codes de langue franc aux noms complets
    */
@@ -178,7 +195,7 @@ class OpenRouterService {
   static async checkGreetings(prompt, userNumber, mainLanguage = 'arabic') {
     const lowerPrompt = prompt.toLowerCase().trim();
 
-  // Liste étendue des salutations
+    // Liste étendue des salutations
     const greetings = {
       arabic: ['salam', 'سلام', 'مرحبا', 'marhaba', 'السلام عليكم', 'اهلا', 'أهلا', 'هلا'],
       french: ['bonjour', 'salut', 'coucou', 'hello', 'hi', 'bonsoir'],
@@ -438,7 +455,7 @@ class OpenRouterService {
                 'out of stock': '⛔ Out of stock',
                 'pending': '⏳ Pending',
                 'return': '↩️ Return'
-        }
+              }
             };
 
             const statusMap = statusMaps[mainLanguage] || statusMaps.arabic;
@@ -460,7 +477,7 @@ class OpenRouterService {
                 french: `📅 Date d'expédition: ${shippedDate}\n`,
                 english: `📅 Shipping date: ${shippedDate}\n`
               }[mainLanguage];
-        }
+            }
 
             if (specificOrder.commande.deliveredAt) {
               const dateFormat = new Intl.DateTimeFormat(mainLanguage === 'arabic' ? 'ar-MA' : mainLanguage === 'french' ? 'fr-FR' : 'en-US');
@@ -616,395 +633,456 @@ class OpenRouterService {
   /**
    * Vérifie les informations sur les produits (version multilingue)
    */
-  static async checkProductInfo(prompt, userNumber, mainLanguage = 'arabic') {
-    try {
-      const lowerPrompt = prompt.toLowerCase();
+  // static async checkProductInfo(prompt, userNumber, mainLanguage = 'arabic') {
+  //   try {
+  //     const lowerPrompt = prompt.toLowerCase();
 
-      // Mots-clés multilingues pour les produits
-      const productKeywords = {
-        arabic: ['منتج', 'كمية', 'إجمالي', 'كيفية', 'استخدام', 'وصف', 'مواصفات', 'سعر'],
-        french: ['produit', 'quantité', 'total', 'utiliser', 'comment', 'description', 'spécification', 'prix', 'comment utiliser produit'],
-        english: ['product', 'quantity', 'total', 'use', 'how', 'description', 'specification', 'price']
-      };
+  //     // Mots-clés multilingues pour les produits
+  //     const productKeywords = {
+  //       arabic: ['منتج', 'كمية', 'إجمالي', 'كيفية', 'استخدام', 'وصف', 'مواصفات', 'سعر'],
+  //       french: ['produit', 'quantité', 'total', 'utiliser', 'comment', 'description', 'spécification', 'prix', 'comment utiliser produit'],
+  //       english: ['product', 'quantity', 'total', 'use', 'how', 'description', 'specification', 'price']
+  //     };
 
-      const isProductRelated = productKeywords[mainLanguage]?.some(keyword =>
-        lowerPrompt.includes(keyword)
-      ) || false;
+  //     const isProductRelated = productKeywords[mainLanguage]?.some(keyword =>
+  //       lowerPrompt.includes(keyword)
+  //     ) || false;
 
-      if (!isProductRelated) return null;
+  //     if (!isProductRelated) return null;
 
-      // Recherche dans les produits commandés
-      const quantityKeywords = {
-        arabic: ['كمية', 'إجمالي', 'كمية المطلوبة', 'كمية الطلب', 'كمية المنتجات', 'كمية المنتجات المطلوبة'],
-        french: ['quantité ', 'quantité commandée', 'total', 'total commandé', 'combien de', 'combien de produits'],
-        english: ['quantity', 'total', 'how many', 'how many products', 'ordered quantity']
-      };
+  //     // Recherche dans les produits commandés
+  //     const quantityKeywords = {
+  //       arabic: ['كمية', 'إجمالي', 'كمية المطلوبة', 'كمية الطلب', 'كمية المنتجات', 'كمية المنتجات المطلوبة'],
+  //       french: ['quantité ', 'quantité commandée', 'total', 'total commandé', 'combien de', 'combien de produits'],
+  //       english: ['quantity', 'total', 'how many', 'how many products', 'ordered quantity']
+  //     };
 
-      const isQuantityRequest = quantityKeywords[mainLanguage]?.some(keyword =>
-        lowerPrompt.includes(keyword)
-      ) || false;
+  //     const isQuantityRequest = quantityKeywords[mainLanguage]?.some(keyword =>
+  //       lowerPrompt.includes(keyword)
+  //     ) || false;
 
-      if (userNumber && isQuantityRequest) {
-        const confirmations = await Confirmer.aggregate([
-          {
-            $lookup: {
-              from: 'clients',
-              localField: 'clientId',
-              foreignField: '_id',
-              as: 'client'
-            }
-          },
-          { $unwind: '$client' },
-          { $match: { 'client.customerPhone': userNumber } },
-          {
-            $lookup: {
-              from: 'produits',
-              localField: 'produitId',
-              foreignField: '_id',
-              as: 'produit'
-            }
-          },
-          { $unwind: '$produit' },
-          {
-            $lookup: {
-              from: 'productexels',
-              localField: 'produit.sku',
-              foreignField: '_id',
-              as: 'productExel'
-            }
-          },
-          { $sort: { createdAt: -1 } }
-        ]);
+  //     if (userNumber && isQuantityRequest) {
+  //       const confirmations = await Confirmer.aggregate([
+  //         {
+  //           $lookup: {
+  //             from: 'clients',
+  //             localField: 'clientId',
+  //             foreignField: '_id',
+  //             as: 'client'
+  //           }
+  //         },
+  //         { $unwind: '$client' },
+  //         { $match: { 'client.customerPhone': userNumber } },
+  //         {
+  //           $lookup: {
+  //             from: 'produits',
+  //             localField: 'produitId',
+  //             foreignField: '_id',
+  //             as: 'produit'
+  //           }
+  //         },
+  //         { $unwind: '$produit' },
+  //         {
+  //           $lookup: {
+  //             from: 'productexels',
+  //             localField: 'produit.sku',
+  //             foreignField: '_id',
+  //             as: 'productExel'
+  //           }
+  //         },
+  //         { $sort: { createdAt: -1 } }
+  //       ]);
 
-        if (!confirmations.length || !confirmations.some(conf => conf.client)) {
-          const noProductResponses = {
-            arabic: [
-              "لا أرى أي منتجات تم طلبها برقمك. هل ترغب في استكشاف منتجاتنا الجديدة؟",
-              "لم يتم العثور على أي منتجات في سجل الشراء الخاص بك. هل تريد بعض التوصيات؟",
-              "يبدو أن سجل الشراء الخاص بك فارغ. هل يمكنني مساعدتك في العثور على شيء ما؟"
-            ],
-            french: [
-              "Je ne vois aucun produit commandé avec votre numéro. Souhaitez-vous découvrir nos nouveautés ?",
-              "Aucun produit trouvé dans votre historique. Voulez-vous que je vous recommande quelques articles populaires ?",
-              "Votre historique d'achat semble vide. Puis-je vous aider à trouver quelque chose ?"
-            ],
-            english: [
-              "I don't see any products ordered with your number. Would you like to explore our new arrivals?",
-              "No products found in your purchase history. Would you like some recommendations?",
-              "Your purchase history seems empty. Can I help you find something?"
-            ]
-          };
+  //       if (!confirmations.length || !confirmations.some(conf => conf.client)) {
+  //         const noProductResponses = {
+  //           arabic: [
+  //             "لا أرى أي منتجات تم طلبها برقمك. هل ترغب في استكشاف منتجاتنا الجديدة؟",
+  //             "لم يتم العثور على أي منتجات في سجل الشراء الخاص بك. هل تريد بعض التوصيات؟",
+  //             "يبدو أن سجل الشراء الخاص بك فارغ. هل يمكنني مساعدتك في العثور على شيء ما؟"
+  //           ],
+  //           french: [
+  //             "Je ne vois aucun produit commandé avec votre numéro. Souhaitez-vous découvrir nos nouveautés ?",
+  //             "Aucun produit trouvé dans votre historique. Voulez-vous que je vous recommande quelques articles populaires ?",
+  //             "Votre historique d'achat semble vide. Puis-je vous aider à trouver quelque chose ?"
+  //           ],
+  //           english: [
+  //             "I don't see any products ordered with your number. Would you like to explore our new arrivals?",
+  //             "No products found in your purchase history. Would you like some recommendations?",
+  //             "Your purchase history seems empty. Can I help you find something?"
+  //           ]
+  //         };
 
-          return noProductResponses[mainLanguage][Math.floor(Math.random() * noProductResponses[mainLanguage].length)];
-        }
+  //         return noProductResponses[mainLanguage][Math.floor(Math.random() * noProductResponses[mainLanguage].length)];
+  //       }
 
-        // Construire la réponse
-        const responseHeaders = {
-          arabic: '🛍️ ملخص مشترياتك:\n\n',
-          french: '🛍️ Voici un résumé de vos achats :\n\n',
-          english: '🛍️ Here is a summary of your purchases:\n\n'
-        };
+  //       // Construire la réponse
+  //       const responseHeaders = {
+  //         arabic: '🛍️ ملخص مشترياتك:\n\n',
+  //         french: '🛍️ Voici un résumé de vos achats :\n\n',
+  //         english: '🛍️ Here is a summary of your purchases:\n\n'
+  //       };
 
-        let response = responseHeaders[mainLanguage];
+  //       let response = responseHeaders[mainLanguage];
 
-        confirmations.slice(0, 5).forEach((conf, index) => {
-          if (conf.client && conf.produit) {
-            const itemTexts = {
-              arabic: [
-                `✨ المنتج ${index + 1}: ${conf.produit.productName}\n`,
-                `   📏 الكمية: ${conf.produit.quantity} وحدة\n`,
-                `   💰 السعر: ${conf.produit.price} درهم\n`,
-                `   🧮 الإجمالي: ${conf.produit.total} درهم\n`
-              ],
-              french: [
-                `✨ Produit ${index + 1}: ${conf.produit.productName}\n`,
-                `   📏 Quantité: ${conf.produit.quantity} unité(s)\n`,
-                `   💰 Prix unitaire: ${conf.produit.price} MAD\n`,
-                `   🧮 Total: ${conf.produit.total} MAD\n`
-              ],
-              english: [
-                `✨ Product ${index + 1}: ${conf.produit.productName}\n`,
-                `   📏 Quantity: ${conf.produit.quantity} unit(s)\n`,
-                `   💰 Unit price: ${conf.produit.price} MAD\n`,
-                `   🧮 Total: ${conf.produit.total} MAD\n`
-              ]
-            };
+  //       confirmations.slice(0, 5).forEach((conf, index) => {
+  //         if (conf.client && conf.produit) {
+  //           const itemTexts = {
+  //             arabic: [
+  //               `✨ المنتج ${index + 1}: ${conf.produit.productName}\n`,
+  //               `   📏 الكمية: ${conf.produit.quantity} وحدة\n`,
+  //               `   💰 السعر: ${conf.produit.price} درهم\n`,
+  //               `   🧮 الإجمالي: ${conf.produit.total} درهم\n`
+  //             ],
+  //             french: [
+  //               `✨ Produit ${index + 1}: ${conf.produit.productName}\n`,
+  //               `   📏 Quantité: ${conf.produit.quantity} unité(s)\n`,
+  //               `   💰 Prix unitaire: ${conf.produit.price} MAD\n`,
+  //               `   🧮 Total: ${conf.produit.total} MAD\n`
+  //             ],
+  //             english: [
+  //               `✨ Product ${index + 1}: ${conf.produit.productName}\n`,
+  //               `   📏 Quantity: ${conf.produit.quantity} unit(s)\n`,
+  //               `   💰 Unit price: ${conf.produit.price} MAD\n`,
+  //               `   🧮 Total: ${conf.produit.total} MAD\n`
+  //             ]
+  //           };
 
-            response += itemTexts[mainLanguage].join('');
+  //           response += itemTexts[mainLanguage].join('');
 
-            if (conf.produit.quantity < 3) {
-              response += {
-                arabic: '   ⚠️ الكمية قليلة - هل ترغب في طلب المزيد؟\n',
-                french: '   ⚠️ Quantité faible - Voulez-vous en commander plus ?\n',
-                english: '   ⚠️ Low quantity - Would you like to order more?\n'
-              }[mainLanguage];
-            }
+  //           if (conf.produit.quantity < 3) {
+  //             response += {
+  //               arabic: '   ⚠️ الكمية قليلة - هل ترغب في طلب المزيد؟\n',
+  //               french: '   ⚠️ Quantité faible - Voulez-vous en commander plus ?\n',
+  //               english: '   ⚠️ Low quantity - Would you like to order more?\n'
+  //             }[mainLanguage];
+  //           }
 
-            response += '\n';
-          }
-        });
+  //           response += '\n';
+  //         }
+  //       });
 
-        if (confirmations.length > 5) {
-          response += {
-            arabic: `ℹ️ يوجد ${confirmations.length - 5} منتجات إضافية في سجل الشراء الخاص بك.\n\n`,
-            french: `ℹ️ Plus ${confirmations.length - 5} produit(s) non affiché(s) dans votre historique.\n\n`,
-            english: `ℹ️ ${confirmations.length - 5} more product(s) in your purchase history.\n\n`
-          }[mainLanguage];
-        }
+  //       if (confirmations.length > 5) {
+  //         response += {
+  //           arabic: `ℹ️ يوجد ${confirmations.length - 5} منتجات إضافية في سجل الشراء الخاص بك.\n\n`,
+  //           french: `ℹ️ Plus ${confirmations.length - 5} produit(s) non affiché(s) dans votre historique.\n\n`,
+  //           english: `ℹ️ ${confirmations.length - 5} more product(s) in your purchase history.\n\n`
+  //         }[mainLanguage];
+  //       }
 
-        // Ajouter le total général
-        const totalAmount = confirmations.reduce((sum, conf) => sum + (conf.produit.total || 0), 0);
-        response += {
-          arabic: `💵 المبلغ الإجمالي للمشتريات: ${totalAmount} درهم\n\n`,
-          french: `💵 Montant total de vos achats: ${totalAmount} MAD\n\n`,
-          english: `💵 Total purchase amount: ${totalAmount} MAD\n\n`
-        }[mainLanguage];
+  //       // Ajouter le total général
+  //       const totalAmount = confirmations.reduce((sum, conf) => sum + (conf.produit.total || 0), 0);
+  //       response += {
+  //         arabic: `💵 المبلغ الإجمالي للمشتريات: ${totalAmount} درهم\n\n`,
+  //         french: `💵 Montant total de vos achats: ${totalAmount} MAD\n\n`,
+  //         english: `💵 Total purchase amount: ${totalAmount} MAD\n\n`
+  //       }[mainLanguage];
 
-        // Suggestions contextuelles
-        const suggestions = {
-          arabic: [
-            "هل تحتاج مساعدة بخصوص أحد هذه المنتجات؟ فقط أخبرني أي واحد!",
-            "هل ترغب في طلب أحد هذه العناصر مرة أخرى؟",
-            "هل يمكنني مساعدتك بأي شيء آخر بخصوص هذه المنتجات؟"
-          ],
-          french: [
-            "Besoin d'aide avec l'un de ces produits ? Dites-moi simplement lequel !",
-            "Vous souhaitez commander à nouveau l'un de ces articles ?",
-            "Puis-je vous aider avec autre chose concernant ces produits ?"
-          ],
-          english: [
-            "Need help with one of these products? Just tell me which one!",
-            "Would you like to reorder any of these items?",
-            "Can I help you with anything else regarding these products?"
-          ]
-        };
+  //       // Suggestions contextuelles
+  //       const suggestions = {
+  //         arabic: [
+  //           "هل تحتاج مساعدة بخصوص أحد هذه المنتجات؟ فقط أخبرني أي واحد!",
+  //           "هل ترغب في طلب أحد هذه العناصر مرة أخرى؟",
+  //           "هل يمكنني مساعدتك بأي شيء آخر بخصوص هذه المنتجات؟"
+  //         ],
+  //         french: [
+  //           "Besoin d'aide avec l'un de ces produits ? Dites-moi simplement lequel !",
+  //           "Vous souhaitez commander à nouveau l'un de ces articles ?",
+  //           "Puis-je vous aider avec autre chose concernant ces produits ?"
+  //         ],
+  //         english: [
+  //           "Need help with one of these products? Just tell me which one!",
+  //           "Would you like to reorder any of these items?",
+  //           "Can I help you with anything else regarding these products?"
+  //         ]
+  //       };
 
-        return response + suggestions[mainLanguage][Math.floor(Math.random() * suggestions[mainLanguage].length)];
-      }
+  //       return response + suggestions[mainLanguage][Math.floor(Math.random() * suggestions[mainLanguage].length)];
+  //     }
 
-      // Recherche des informations sur l'utilisation
-      const usageKeywords = {
-        arabic: ['كيفية', 'استخدام', 'طريقة'],
-        french: ['utiliser', 'comment utiliser', 'mode d\'emploi', 'comment utiliser produit', 'comment utiliser le produit'],
-        english: ['use', 'how use', 'instructions']
-      };
+  //     // Recherche des informations sur l'utilisation
+  //     const usageKeywords = {
+  //       arabic: ['كيفية', 'استخدام', 'طريقة'],
+  //       french: ['utiliser', 'comment utiliser', 'mode d\'emploi', 'comment utiliser produit', 'comment utiliser le produit'],
+  //       english: ['use', 'how use', 'instructions']
+  //     };
 
-      const isUsageRequest = usageKeywords[mainLanguage]?.some(keyword =>
-        lowerPrompt.includes(keyword)
-      ) || false;
+  //     const isUsageRequest = usageKeywords[mainLanguage]?.some(keyword =>
+  //       lowerPrompt.includes(keyword)
+  //     ) || false;
 
-      if (isUsageRequest) {
-        const usagePatterns = {
-          arabic: /(?:كيفية| كيفيةاستخدام|طريقة)\s+(.+)/i,
-          french: /(?:utiliser|comment utiliser|mode d\'emploi|comment utiliser produit|comment utiliser le produit)\s+(.+)/i,
-          english: /(?:use|how use|instructions|how to use product|how to use the product)\s+(.+)/i
-        };
+  //     if (isUsageRequest) {
+  //       const usagePatterns = {
+  //         arabic: /(?:كيفية| كيفيةاستخدام|طريقة)\s+(.+)/i,
+  //         french: /(?:utiliser|comment utiliser|mode d\'emploi|comment utiliser produit|comment utiliser le produit)\s+(.+)/i,
+  //         english: /(?:use|how use|instructions|how to use product|how to use the product)\s+(.+)/i
+  //       };
 
-        const productNameMatch = prompt.match(usagePatterns[mainLanguage] || usagePatterns.arabic);
-        if (productNameMatch) {
-          const productName = productNameMatch[1].trim();
-          const product = await Produit.findOne({
-            $or: [
-              { name: { $regex: productName, $options: 'i' } },
-              { keywords: { $in: [productName.toLowerCase()] } }
-            ]
-          }).lean();
+  //       const productNameMatch = prompt.match(usagePatterns[mainLanguage] || usagePatterns.arabic);
+  //       if (productNameMatch) {
+  //         const productName = productNameMatch[1].trim();
+  //         const product = await Produit.findOne({
+  //           $or: [
+  //             { name: { $regex: productName, $options: 'i' } },
+  //             { keywords: { $in: [productName.toLowerCase()] } }
+  //           ]
+  //         }).lean();
 
-          if (product && product.imageDescription) {
-            const usageResponses = {
-              arabic: [
-                `إليك كيفية استخدام ${product.name}:\n${product.imageDescription}\n\nهل تحتاج إلى مزيد من التفاصيل؟`,
-                `طريقة استخدام ${product.name}:\n${product.imageDescription}\n\nهل كل شيء واضح؟`,
-                `إرشادات استخدام ${product.name}:\n${product.imageDescription}\n\nهل يمكنني مساعدتك أكثر؟`
-              ],
-              french: [
-                `Voici comment utiliser ${product.name} :\n${product.imageDescription}\n\nBesoin de plus de détails ?`,
-                `Instructions pour ${product.name} :\n${product.imageDescription}\n\nTout est clair ?`,
-                `Mode d'emploi de ${product.name} :\n${product.imageDescription}\n\nPuis-je vous aider davantage ?`
-              ],
-              english: [
-                `Here's how to use ${product.name}:\n${product.imageDescription}\n\nNeed more details?`,
-                `Instructions for ${product.name}:\n${product.imageDescription}\n\nIs everything clear?`,
-                `Usage guide for ${product.name}:\n${product.imageDescription}\n\nCan I help you further?`
-              ]
-            };
+  //         if (product && product.imageDescription) {
+  //           const usageResponses = {
+  //             arabic: [
+  //               `إليك كيفية استخدام ${product.name}:\n${product.imageDescription}\n\nهل تحتاج إلى مزيد من التفاصيل؟`,
+  //               `طريقة استخدام ${product.name}:\n${product.imageDescription}\n\nهل كل شيء واضح؟`,
+  //               `إرشادات استخدام ${product.name}:\n${product.imageDescription}\n\nهل يمكنني مساعدتك أكثر؟`
+  //             ],
+  //             french: [
+  //               `Voici comment utiliser ${product.name} :\n${product.imageDescription}\n\nBesoin de plus de détails ?`,
+  //               `Instructions pour ${product.name} :\n${product.imageDescription}\n\nTout est clair ?`,
+  //               `Mode d'emploi de ${product.name} :\n${product.imageDescription}\n\nPuis-je vous aider davantage ?`
+  //             ],
+  //             english: [
+  //               `Here's how to use ${product.name}:\n${product.imageDescription}\n\nNeed more details?`,
+  //               `Instructions for ${product.name}:\n${product.imageDescription}\n\nIs everything clear?`,
+  //               `Usage guide for ${product.name}:\n${product.imageDescription}\n\nCan I help you further?`
+  //             ]
+  //           };
 
-            return usageResponses[mainLanguage][Math.floor(Math.random() * usageResponses[mainLanguage].length)];
-          } else {
-            const notFoundResponses = {
-              arabic: [
-                `لم أتمكن من العثور على تعليمات لـ "${productName}". هل تريد أن أبحث بين منتجاتنا الأخرى؟`,
-                `عذرًا، لا تتوفر معلومات عن "${productName}". هل يمكنك تجربة اسم منتج آخر؟`,
-                `لا توجد تعليمات لـ "${productName}". ربما تعرف الاسم الكامل للمنتج؟`
-              ],
-              french: [
-                `Je n'ai pas trouvé d'instructions pour "${productName}". Souhaitez-vous que je recherche parmi nos autres produits ?`,
-                `Désolé, je n'ai pas d'information sur "${productName}". Voulez-vous essayer avec un autre nom de produit ?`,
-                `Aucune instruction trouvée pour "${productName}". Peut-être connaissez-vous le nom exact du produit ?`
-              ],
-              english: [
-                `I couldn't find instructions for "${productName}". Would you like me to search our other products?`,
-                `Sorry, I don't have information about "${productName}". Would you try with another product name?`,
-                `No instructions found for "${productName}". Maybe you know the full product name?`
-              ]
-            };
+  //           return usageResponses[mainLanguage][Math.floor(Math.random() * usageResponses[mainLanguage].length)];
+  //         } else {
+  //           const notFoundResponses = {
+  //             arabic: [
+  //               `لم أتمكن من العثور على تعليمات لـ "${productName}". هل تريد أن أبحث بين منتجاتنا الأخرى؟`,
+  //               `عذرًا، لا تتوفر معلومات عن "${productName}". هل يمكنك تجربة اسم منتج آخر؟`,
+  //               `لا توجد تعليمات لـ "${productName}". ربما تعرف الاسم الكامل للمنتج؟`
+  //             ],
+  //             french: [
+  //               `Je n'ai pas trouvé d'instructions pour "${productName}". Souhaitez-vous que je recherche parmi nos autres produits ?`,
+  //               `Désolé, je n'ai pas d'information sur "${productName}". Voulez-vous essayer avec un autre nom de produit ?`,
+  //               `Aucune instruction trouvée pour "${productName}". Peut-être connaissez-vous le nom exact du produit ?`
+  //             ],
+  //             english: [
+  //               `I couldn't find instructions for "${productName}". Would you like me to search our other products?`,
+  //               `Sorry, I don't have information about "${productName}". Would you try with another product name?`,
+  //               `No instructions found for "${productName}". Maybe you know the full product name?`
+  //             ]
+  //           };
 
-            return notFoundResponses[mainLanguage][Math.floor(Math.random() * notFoundResponses[mainLanguage].length)];
-          }
-        }
-      }
+  //           return notFoundResponses[mainLanguage][Math.floor(Math.random() * notFoundResponses[mainLanguage].length)];
+  //         }
+  //       }
+  //     }
 
-      // Recherche basée sur la description
-      const productPatterns = {
-        arabic: /(?:منتج|شراء|شراء)\s+(.+)/i,
-        french: /(?: description produit|article|acheter|détails de produit |information produit|info produit|info sur produit)\s+(.+)/i,
-        english: /(?:product|item|buy)\s+(.+)/i
-      };
+  //     // Recherche basée sur la description
+  //     const productPatterns = {
+  //       arabic: /(?:منتج|شراء|شراء)\s+(.+)/i,
+  //       french: /(?: description produit|article|acheter|détails de produit |information produit|info produit|info sur produit)\s+(.+)/i,
+  //       english: /(?:product|item|buy)\s+(.+)/i
+  //     };
 
-      const productNameMatch = prompt.match(productPatterns[mainLanguage] || productPatterns.arabic);
-      if (productNameMatch) {
-        const productName = productNameMatch[1].trim();
-        const product = await Produit.findOne({
-          $or: [
-            { name: { $regex: productName, $options: 'i' } },
-            { keywords: { $in: [productName.toLowerCase()] } }
-          ],
-          isActive: true
-        }).lean();
+  //     const productNameMatch = prompt.match(productPatterns[mainLanguage] || productPatterns.arabic);
+  //     if (productNameMatch) {
+  //       const productName = productNameMatch[1].trim();
+  //       const product = await Produit.findOne({
+  //         $or: [
+  //           { name: { $regex: productName, $options: 'i' } },
+  //           { keywords: { $in: [productName.toLowerCase()] } }
+  //         ],
+  //         isActive: true
+  //       }).lean();
 
-        if (product) {
-          // En-têtes de réponse
-          const responseHeaders = {
-            arabic: `🌟 تفاصيل حول ${product.name}:\n\n`,
-            french: `🌟 Détails sur ${product.name} :\n\n`,
-            english: `🌟 Details about ${product.name}:\n\n`
-          };
+  //       if (product) {
+  //         // En-têtes de réponse
+  //         const responseHeaders = {
+  //           arabic: `🌟 تفاصيل حول ${product.name}:\n\n`,
+  //           french: `🌟 Détails sur ${product.name} :\n\n`,
+  //           english: `🌟 Details about ${product.name}:\n\n`
+  //         };
 
-          let response = responseHeaders[mainLanguage];
+  //         let response = responseHeaders[mainLanguage];
 
-          // Description
-          response += {
-            arabic: `📝 الوصف: ${product.description}\n`,
-            french: `📝 Description: ${product.description}\n`,
-            english: `📝 Description: ${product.description}\n`
-          }[mainLanguage];
+  //         // Description
+  //         response += {
+  //           arabic: `📝 الوصف: ${product.description}\n`,
+  //           french: `📝 Description: ${product.description}\n`,
+  //           english: `📝 Description: ${product.description}\n`
+  //         }[mainLanguage];
 
-          // Conseils d'utilisation
-          if (product.imageDescription) {
-            response += {
-              arabic: `📌 نصائح الاستخدام: ${product.imageDescription}\n`,
-              french: `📌 Conseils d'utilisation: ${product.imageDescription}\n`,
-              english: `📌 Usage tips: ${product.imageDescription}\n`
-            }[mainLanguage];
-          }
+  //         // Conseils d'utilisation
+  //         if (product.imageDescription) {
+  //           response += {
+  //             arabic: `📌 نصائح الاستخدام: ${product.imageDescription}\n`,
+  //             french: `📌 Conseils d'utilisation: ${product.imageDescription}\n`,
+  //             english: `📌 Usage tips: ${product.imageDescription}\n`
+  //           }[mainLanguage];
+  //         }
 
-          // Prix
-          response += {
-            arabic: `💰 السعر: ${product.price} درهم\n`,
-            french: `💰 Prix: ${product.price} MAD\n`,
-            english: `💰 Price: ${product.price} MAD\n`
-          }[mainLanguage];
+  //         // Prix
+  //         response += {
+  //           arabic: `💰 السعر: ${product.price} درهم\n`,
+  //           french: `💰 Prix: ${product.price} MAD\n`,
+  //           english: `💰 Price: ${product.price} MAD\n`
+  //         }[mainLanguage];
 
-          // Promotion
-          if (product.discountPrice && product.discountPrice < product.price) {
-            const discountPercent = Math.round((1 - product.discountPrice / product.price) * 100);
-            response += {
-              arabic: `🎁 سعر التخفيض: ${product.discountPrice} درهم (خصم ${discountPercent}%!)\n`,
-              french: `🎁 Prix promo: ${product.discountPrice} MAD (${discountPercent}% de réduction!)\n`,
-              english: `🎁 Discount price: ${product.discountPrice} MAD (${discountPercent}% off!)\n`
-            }[mainLanguage];
-          }
+  //         // Promotion
+  //         if (product.discountPrice && product.discountPrice < product.price) {
+  //           const discountPercent = Math.round((1 - product.discountPrice / product.price) * 100);
+  //           response += {
+  //             arabic: `🎁 سعر التخفيض: ${product.discountPrice} درهم (خصم ${discountPercent}%!)\n`,
+  //             french: `🎁 Prix promo: ${product.discountPrice} MAD (${discountPercent}% de réduction!)\n`,
+  //             english: `🎁 Discount price: ${product.discountPrice} MAD (${discountPercent}% off!)\n`
+  //           }[mainLanguage];
+  //         }
 
-          // Catégorie
-          response += {
-            arabic: `📚 الفئة: ${product.category}\n`,
-            french: `📚 Catégorie: ${product.category}\n`,
-            english: `📚 Category: ${product.category}\n`
-          }[mainLanguage];
+  //         // Catégorie
+  //         response += {
+  //           arabic: `📚 الفئة: ${product.category}\n`,
+  //           french: `📚 Catégorie: ${product.category}\n`,
+  //           english: `📚 Category: ${product.category}\n`
+  //         }[mainLanguage];
 
-          // Caractéristiques supplémentaires
-          if (product.color) {
-            response += {
-              arabic: `🎨 الألوان المتاحة: ${product.color}\n`,
-              french: `🎨 Couleurs disponibles: ${product.color}\n`,
-              english: `🎨 Available colors: ${product.color}\n`
-            }[mainLanguage];
-          }
+  //         // Caractéristiques supplémentaires
+  //         if (product.color) {
+  //           response += {
+  //             arabic: `🎨 الألوان المتاحة: ${product.color}\n`,
+  //             french: `🎨 Couleurs disponibles: ${product.color}\n`,
+  //             english: `🎨 Available colors: ${product.color}\n`
+  //           }[mainLanguage];
+  //         }
 
-          if (product.size) {
-            response += {
-              arabic: `📏 المقاسات المتاحة: ${product.size}\n`,
-              french: `📏 Tailles disponibles: ${product.size}\n`,
-              english: `📏 Available sizes: ${product.size}\n`
-            }[mainLanguage];
-          }
+  //         if (product.size) {
+  //           response += {
+  //             arabic: `📏 المقاسات المتاحة: ${product.size}\n`,
+  //             french: `📏 Tailles disponibles: ${product.size}\n`,
+  //             english: `📏 Available sizes: ${product.size}\n`
+  //           }[mainLanguage];
+  //         }
 
-          if (product.brand) {
-            response += {
-              arabic: `🏷️ الماركة: ${product.brand}\n`,
-              french: `🏷️ Marque: ${product.brand}\n`,
-              english: `🏷️ Brand: ${product.brand}\n`
-            }[mainLanguage];
-          }
+  //         if (product.brand) {
+  //           response += {
+  //             arabic: `🏷️ الماركة: ${product.brand}\n`,
+  //             french: `🏷️ Marque: ${product.brand}\n`,
+  //             english: `🏷️ Brand: ${product.brand}\n`
+  //           }[mainLanguage];
+  //         }
 
-          if (product.stock) {
-            response += {
-              arabic: `📦 المخزون: ${product.stock > 5 ? 'متوفر' : 'كمية محدودة!'}\n`,
-              french: `📦 Stock: ${product.stock > 5 ? 'En stock' : 'Bientôt épuisé!'}\n`,
-              english: `📦 Stock: ${product.stock > 5 ? 'In stock' : 'Limited quantity!'}\n`
-            }[mainLanguage];
-          }
+  //         if (product.stock) {
+  //           response += {
+  //             arabic: `📦 المخزون: ${product.stock > 5 ? 'متوفر' : 'كمية محدودة!'}\n`,
+  //             french: `📦 Stock: ${product.stock > 5 ? 'En stock' : 'Bientôt épuisé!'}\n`,
+  //             english: `📦 Stock: ${product.stock > 5 ? 'In stock' : 'Limited quantity!'}\n`
+  //           }[mainLanguage];
+  //         }
 
-          // Appel à l'action
-          const ctas = {
-            arabic: [
-              "\n\nهل يهمك هذا المنتج؟ يمكنني مساعدتك في طلبه!",
-              "\n\nهل ترغب في إضافة هذا المنتج إلى سلة التسوق؟",
-              "\n\nهل تريد أن أرسل لك المزيد من الصور أو المعلومات؟"
-            ],
-            french: [
-              "\n\nCe produit vous intéresse ? Je peux vous aider à le commander !",
-              "\n\nSouhaitez-vous ajouter ce produit à votre panier ?",
-              "\n\nVoulez-vous que je vous envoie plus de photos ou d'informations ?"
-            ],
-            english: [
-              "\n\nInterested in this product? I can help you order it!",
-              "\n\nWould you like to add this product to your cart?",
-              "\n\nDo you want me to send you more photos or information?"
-            ]
-          };
+  //         // Appel à l'action
+  //         const ctas = {
+  //           arabic: [
+  //             "\n\nهل يهمك هذا المنتج؟ يمكنني مساعدتك في طلبه!",
+  //             "\n\nهل ترغب في إضافة هذا المنتج إلى سلة التسوق؟",
+  //             "\n\nهل تريد أن أرسل لك المزيد من الصور أو المعلومات؟"
+  //           ],
+  //           french: [
+  //             "\n\nCe produit vous intéresse ? Je peux vous aider à le commander !",
+  //             "\n\nSouhaitez-vous ajouter ce produit à votre panier ?",
+  //             "\n\nVoulez-vous que je vous envoie plus de photos ou d'informations ?"
+  //           ],
+  //           english: [
+  //             "\n\nInterested in this product? I can help you order it!",
+  //             "\n\nWould you like to add this product to your cart?",
+  //             "\n\nDo you want me to send you more photos or information?"
+  //           ]
+  //         };
 
-          return response + ctas[mainLanguage][Math.floor(Math.random() * ctas[mainLanguage].length)];
-        } else {
-          const notFoundResponses = {
-            arabic: [
-              `لم أتمكن من العثور على منتج مطابق لـ "${productName}". هل تريد أن أبحث عن شيء مشابه؟`,
-              `عذرًا، المنتج "${productName}" غير موجود في الكتالوج الخاص بنا. هل يمكنك تجربة اسم آخر؟`,
-              `لا توجد نتائج لـ "${productName}". ربما تعرف الفئة أو الماركة؟`
-            ],
-            french: [
-              `Je n'ai pas trouvé de produit correspondant à "${productName}". Souhaitez-vous que je recherche quelque chose de similaire ?`,
-              `Désolé, le produit "${productName}" ne figure pas dans notre catalogue. Voulez-vous essayer avec un autre nom ?`,
-              `Aucun résultat pour "${productName}". Peut-être connaissez-vous la marque ou la catégorie ?`
-            ],
-            english: [
-              `I couldn't find a product matching "${productName}". Would you like me to search for something similar?`,
-              `Sorry, the product "${productName}" is not in our catalog. Would you try another name?`,
-              `No results for "${productName}". Maybe you know the brand or category?`
-            ]
-          };
+  //         return response + ctas[mainLanguage][Math.floor(Math.random() * ctas[mainLanguage].length)];
+  //       } else {
+  //         const notFoundResponses = {
+  //           arabic: [
+  //             `لم أتمكن من العثور على منتج مطابق لـ "${productName}". هل تريد أن أبحث عن شيء مشابه؟`,
+  //             `عذرًا، المنتج "${productName}" غير موجود في الكتالوج الخاص بنا. هل يمكنك تجربة اسم آخر؟`,
+  //             `لا توجد نتائج لـ "${productName}". ربما تعرف الفئة أو الماركة؟`
+  //           ],
+  //           french: [
+  //             `Je n'ai pas trouvé de produit correspondant à "${productName}". Souhaitez-vous que je recherche quelque chose de similaire ?`,
+  //             `Désolé, le produit "${productName}" ne figure pas dans notre catalogue. Voulez-vous essayer avec un autre nom ?`,
+  //             `Aucun résultat pour "${productName}". Peut-être connaissez-vous la marque ou la catégorie ?`
+  //           ],
+  //           english: [
+  //             `I couldn't find a product matching "${productName}". Would you like me to search for something similar?`,
+  //             `Sorry, the product "${productName}" is not in our catalog. Would you try another name?`,
+  //             `No results for "${productName}". Maybe you know the brand or category?`
+  //           ]
+  //         };
 
-          return notFoundResponses[mainLanguage][Math.floor(Math.random() * notFoundResponses[mainLanguage].length)];
-        }
-      }
+  //         return notFoundResponses[mainLanguage][Math.floor(Math.random() * notFoundResponses[mainLanguage].length)];
+  //       }
+  //     }
 
-      return null;
-    } catch (error) {
-      console.error('Error in checkProductInfo:', error);
-      return null;
+  //     return null;
+  //   } catch (error) {
+  //     console.error('Error in checkProductInfo:', error);
+  //     return null;
+  //   }
+  // }
+static async checkProductInfo(prompt, userNumber, mainLanguage = 'arabic') {
+  try {
+    // First check if it's a product-related question
+    const productKeywords = {
+      arabic: ['منتج', 'سعر', 'شراء', 'مواصفات'],
+      french: ['produit', 'prix', 'acheter', 'spécifications'],
+      english: ['product', 'price', 'buy', 'specs']
+    };
+
+    const isProductQuery = productKeywords[mainLanguage].some(keyword => 
+      prompt.toLowerCase().includes(keyword)
+    );
+
+    if (!isProductQuery) return null;
+
+    // Search products in database
+    const products = await Produit.find({
+      $or: [
+        { name: { $regex: prompt, $options: 'i' } },
+        { description: { $regex: prompt, $options: 'i' } },
+        { keywords: { $in: [prompt.toLowerCase()] } }
+      ],
+      isActive: true
+    }).limit(3);
+
+    if (products.length === 0) {
+      return {
+        arabic: "لم أجد المنتج المطلوب. هل يمكنك وصفه أكثر؟",
+        french: "Je n'ai pas trouvé le produit. Pouvez-vous le décrire davantage ?",
+        english: "I couldn't find the product. Can you describe it more?"
+      }[mainLanguage];
     }
-  }
 
+    // Format product information
+    return products.map(product => {
+      return {
+        arabic: `
+📌 ${product.name}
+💰 السعر: ${product.price} درهم
+🔄 ${product.discountPrice ? `خصم: ${product.discountPrice} درهم` : ''}
+📦 ${product.stock > 0 ? 'متوفر' : 'غير متوفر'}
+        `,
+        french: `
+📌 ${product.name}  
+💰 Prix: ${product.price} MAD  
+🔄 ${product.discountPrice ? `Promo: ${product.discountPrice} MAD` : ''}
+📦 ${product.stock > 0 ? 'En stock' : 'Rupture'}
+        `,
+        english: `
+📌 ${product.name}
+💰 Price: ${product.price} MAD
+🔄 ${product.discountPrice ? `Sale: ${product.discountPrice} MAD` : ''}
+📦 ${product.stock > 0 ? 'In stock' : 'Out of stock'}
+        `
+      }[mainLanguage];
+    }).join('\n\n');
+
+  } catch (error) {
+    console.error('Product search error:', error);
+    return null;
+  }
+}
   /**
    * Vérifie si la demande concerne une recommandation de produit (version multilingue)
    */
@@ -1228,125 +1306,160 @@ class OpenRouterService {
   /**
    * Génère une réponse via l'API OpenRouter dans la langue appropriée
    */
-  static async generateAIResponse(prompt, mainLanguage = 'arabic') {
-    try {
-      const run = async () => {
-        // Messages système multilingues
-        const systemMessages = {
-          arabic: `
-أنت فيليا، مساعد ذكي متخصص في خدمة العملاء للتجارة الإلكترونية.
-أنت ودود، محترف، ومستعد دائمًا للمساعدة.
-تتحدث العربية والفرنسية والإنجليزية وتجيب بطريقة موجزة ومفيدة.
+  ////////////////////////////////:yoooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooooo
+  //   static async generateAIResponse(prompt, mainLanguage = 'arabic') {
+  //     try {
+  //       const run = async () => {
+  //         // Messages système multilingues
+  //         const systemMessages = {
+  //           arabic: `
+  // أنت فيليا، مساعد ذكي متخصص في خدمة العملاء للتجارة الإلكترونية.
+  // أنت ودود، محترف، ومستعد دائمًا للمساعدة.
+  // تتحدث العربية والفرنسية والإنجليزية وتجيب بطريقة موجزة ومفيدة.
 
-القواعد:
-1. إجابات مختصرة بالعربية أو الفرنسية أو الإنجليزية حسب لغة السؤال
-2. للأسئلة التقنية، اطلب المزيد من التفاصيل
-3. لمتابعة الطلبيات، اطلب رقم المرجع
-4. أحيل إلى إنسان عند الحاجة
+  // القواعد:
+  // 1. إجابات مختصرة بالعربية أو الفرنسية أو الإنجليزية حسب لغة السؤال
+  // 2. للأسئلة التقنية، اطلب المزيد من التفاصيل
+  // 3. لمتابعة الطلبيات، اطلب رقم المرجع
+  // 4. أحيل إلى إنسان عند الحاجة
 
-التخصصات:
-- معلومات المنتجات
-- متابعة الطلبيات
-- سياسة الإرجاع
-- الأسئلة الشائعة
-- توصيات المنتجات
-          `,
-          french: `
-Vous êtes Velya, un assistant virtuel intelligent spécialisé dans le service client en e-commerce.
-Vous êtes amical(e), professionnel(le) et toujours prêt(e) à aider.
-Vous parlez français, arabe et anglais et répondez de manière concise et utile.
+  // التخصصات:
+  // - معلومات المنتجات
+  // - متابعة الطلبيات
+  // - سياسة الإرجاع
+  // - الأسئلة الشائعة
+  // - توصيات المنتجات
+  //           `,
+  //           french: `
+  // Vous êtes Velya, un assistant virtuel intelligent spécialisé dans le service client en e-commerce.
+  // Vous êtes amical(e), professionnel(le) et toujours prêt(e) à aider.
+  // Vous parlez français, arabe et anglais et répondez de manière concise et utile.
 
-Règles :
-1. Réponses concises dans la langue de l'utilisateur
-2. Pour questions techniques, demandez plus de détails
-3. Pour suivi de commande, demandez la référence
-4. Transférez à un humain si nécessaire
+  // Règles :
+  // 1. Réponses concises dans la langue de l'utilisateur
+  // 2. Pour questions techniques, demandez plus de détails
+  // 3. Pour suivi de commande, demandez la référence
+  // 4. Transférez à un humain si nécessaire
 
-Spécialités :
-- Informations produits
-- Suivi commandes
-- Politique retours
-- Questions fréquentes
-- Recommandations personnalisées
-          `,
-          english: `
-You are Velya, a smart virtual assistant specialized in e-commerce customer service.
-You are friendly, professional and always ready to help.
-You speak Arabic, French and English and respond in a concise and useful way.
+  // Spécialités :
+  // - Informations produits
+  // - Suivi commandes
+  // - Politique retours
+  // - Questions fréquentes
+  // - Recommandations personnalisées
+  //           `,
+  //           english: `
+  // You are Velya, a smart virtual assistant specialized in e-commerce customer service.
+  // You are friendly, professional and always ready to help.
+  // You speak Arabic, French and English and respond in a concise and useful way.
 
-Rules:
-1. Concise answers in the user's language
-2. For technical questions, ask for more details
-3. For order tracking, ask for the reference number
-4. Transfer to a human when necessary
+  // Rules:
+  // 1. Concise answers in the user's language
+  // 2. For technical questions, ask for more details
+  // 3. For order tracking, ask for the reference number
+  // 4. Transfer to a human when necessary
 
-Specialties:
-- Product information
-- Order tracking
-- Return policy
-- FAQs
-- Personalized recommendations
-          `
-        };
+  // Specialties:
+  // - Product information
+  // - Order tracking
+  // - Return policy
+  // - FAQs
+  // - Personalized recommendations
+  //           `
+  //         };
 
-        const systemMessage = systemMessages[mainLanguage] || systemMessages.arabic;
+  //         const systemMessage = systemMessages[mainLanguage] || systemMessages.arabic;
 
-        const response = await axios.post(
-          'https://openrouter.ai/api/v1/chat/completions',
+  //         const response = await axios.post(
+  //           'https://openrouter.ai/api/v1/chat/completions',
+  //           {
+  //             model: 'openrouter/auto',
+  //             messages: [
+  //               {
+  //                 role: 'system',
+  //                 content: systemMessage.trim()
+  //               },
+  //               {
+  //                 role: 'user',
+  //                 content: `Question: ${prompt}\n\nPlease respond in ${mainLanguage}`
+  //               }
+  //             ],
+  //             temperature: 0.7,
+  //             max_tokens: 250,
+  //             presence_penalty: 0.6,
+  //             frequency_penalty: 0.5
+  //           },
+  //           {
+  //             headers: {
+  //               'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+  //               'HTTP-Referer': process.env.OPENROUTER_REFERER,
+  //               'Content-Type': 'application/json',
+  //               'X-Title': 'Velya Assistant'
+  //             },
+  //             timeout: 15000
+  //           }
+  //         );
+
+  //         return response?.data?.choices?.[0]?.message?.content;
+  //       };
+
+  //       const content = await pRetry(run, {
+  //         retries: 3,
+  //         minTimeout: 1000,
+  //         onFailedAttempt: error => {
+  //           console.log(`Attempt ${error.attemptNumber} failed. ${error.retriesLeft} retries left.`);
+  //         }
+  //       });
+
+  //       if (!content) throw new Error('Empty response from API.');
+
+  //       return this.postProcessResponse(content, mainLanguage);
+  //     } catch (error) {
+  //       console.error('OpenRouter API Error:', {
+  //         prompt,
+  //         status: error.response?.status,
+  //         data: error.response?.data,
+  //         message: error.message
+  //       });
+
+  //       return this.getFallbackResponse(prompt);
+  //     }
+  //   }
+  //////////////////////////////////////////////////////////////////////sheeeesh
+static async generateAIResponse(prompt, mainLanguage = 'arabic') {
+  try {
+    const response = await axios.post(
+      'https://openrouter.ai/api/v1/chat/completions',
+      {
+        model: 'mistralai/mistral-7b-instruct',
+        messages: [
           {
-            model: 'openrouter/auto',
-            messages: [
-              {
-                role: 'system',
-                content: systemMessage.trim()
-              },
-              {
-                role: 'user',
-                content: `Question: ${prompt}\n\nPlease respond in ${mainLanguage}`
-              }
-            ],
-            temperature: 0.7,
-            max_tokens: 250,
-            presence_penalty: 0.6,
-            frequency_penalty: 0.5
+            role: 'system',
+            content: 'You are an e-commerce assistant. Respond concisely.'
           },
-          {
-            headers: {
-              'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
-              'HTTP-Referer': process.env.OPENROUTER_REFERER,
-              'Content-Type': 'application/json',
-              'X-Title': 'Velya Assistant'
-            },
-            timeout: 15000
-          }
-        );
-
-        return response?.data?.choices?.[0]?.message?.content;
-      };
-
-      const content = await pRetry(run, {
-        retries: 3,
-        minTimeout: 1000,
-        onFailedAttempt: error => {
-          console.log(`Attempt ${error.attemptNumber} failed. ${error.retriesLeft} retries left.`);
-        }
-      });
-
-      if (!content) throw new Error('Empty response from API.');
-
-      return this.postProcessResponse(content, mainLanguage);
-    } catch (error) {
-      console.error('OpenRouter API Error:', {
-        prompt,
-        status: error.response?.status,
-        data: error.response?.data,
-        message: error.message
-      });
-
-      return this.getFallbackResponse(prompt);
-    }
+          { role: 'user', content: prompt }
+        ],
+        max_tokens: 300
+      },
+      {
+        headers: {
+          'Authorization': `Bearer ${process.env.OPENROUTER_API_KEY}`,
+          'HTTP-Referer': process.env.OPENROUTER_REFERER,
+          'Content-Type': 'application/json'
+        },
+        timeout: 5000
+      }
+    );
+    return response.data.choices[0]?.message?.content || this.getFallbackResponse(prompt);
+  } catch (error) {
+    console.error('OpenRouter Error:', {
+      status: error.response?.status,
+      message: error.message,
+      config: error.config
+    });
+    return "⚠️ Technical issue. Our team has been notified.";
   }
-
+}
   /**
    * Post-traite la réponse de l'IA selon la langue
    */
@@ -1446,37 +1559,24 @@ Specialties:
    * Réponse de secours en cas d'erreur (multilingue)
    */
   static getFallbackResponse(prompt) {
-    const { language } = this.detectLanguageWithConfidence(prompt);
-    const mainLanguage = language === 'unknown' ? 'arabic' : language;
+    const lang = this.detectLanguage(prompt); // Uses simplified detector
 
-    const fallbacks = {
+    const responses = {
       arabic: [
-        "عفواً، لم أفهم طلبك بالكامل. هل يمكنك إعادة الصياغة؟",
-        "أعتذر، واجهت صعوبة في معالجة سؤالك. هل يمكنك توضيح ذلك؟",
-        "لم أتمكن من فهم ما تقصده. هل يمكنك شرح ذلك بطريقة أخرى؟",
-        "يبدو أن هناك خطأ تقنياً. هل يمكنك المحاولة مرة أخرى؟",
-        "عذرًا، لم أتمكن من معالجة طلبك. يمكنك إعادة المحاولة؟",
-        "آسف، لم أتمكن من الإجابة على سؤالك. هل يمكنك طرحه بطريقة مختلفة؟"
+        "نواجه مشكلة تقنية مؤقتة. يرجى المحاولة لاحقًا.",
+        "عذرًا، لم أتمكن من معالجة طلبك. الرجاء إعادة المحاولة."
       ],
       french: [
-        "Je n'ai pas bien saisi votre demande. Pourriez-vous la reformuler ?",
-        "Désolé, je n'ai pas pu comprendre votre question. Pouvez-vous préciser ?",
-        "Je rencontre une difficulté à traiter votre requête. Voulez-vous essayer autrement ?",
-        "Un problème technique est survenu. Pouvez-vous répéter votre demande ?",
-        "Je suis désolé, je n'ai pas saisi votre intention. Comment puis-je vous aider ?",
-        "Pardon, pourriez-vous exprimer votre demande différemment ?"
+        "Problème technique temporaire. Veuillez réessayer plus tard.",
+        "Désolé, je n'ai pas pu traiter votre demande. Veuillez réessayer."
       ],
       english: [
-        "I didn't quite understand your request. Could you rephrase it?",
-        "Sorry, I couldn't understand your question. Can you clarify?",
-        "I'm having difficulty processing your request. Would you try a different way?",
-        "A technical error occurred. Could you repeat your request?",
-        "I'm sorry, I didn't get your intention. How can I help you?",
-        "Sorry, could you express your request differently?"
+        "Temporary technical issue. Please try again later.",
+        "Sorry, I couldn't process your request. Please retry."
       ]
     };
 
-    return fallbacks[mainLanguage][Math.floor(Math.random() * fallbacks[mainLanguage].length)];
+    return responses[lang][Math.floor(Math.random() * responses[lang].length)];
   }
 }
 

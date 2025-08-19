@@ -1,28 +1,50 @@
-// routes/whatsappRoutes.js
 import express from 'express';
+import OpenRouterService from '../services/openRouter.service.js';
 import {
     getConnectionStatus,
-    initConnection, checkSession,
-    logout, sendMessage, getQRCode, sendOfferToAllClients, sendMessageToClient
+    initConnection,
+    checkSession,
+    logout,
+    sendMessage,
+    getQRCode,
+    sendOfferToAllClients,
+    sendMessageToClient,
+    testPrioritySystem,
+    checkMessagePriority // Add this new controller import
 } from '../controllers/whatsapp.controller.js';
+
+
 
 const router = express.Router();
 
-router.get('/status', getConnectionStatus); // Vérifier l'état de connexion
-router.post('/init', initConnection); // Initialiser la connexion
-router.post('/logout', logout); // Déconnecter
+// Existing routes
+router.get('/status', getConnectionStatus);
+router.post('/init', initConnection);
+router.post('/logout', logout);
 router.get('/check-session', checkSession);
-
-// Route pour envoyer un message
 router.post("/send", sendMessage);
-
-// Route pour obtenir le QR Code
-// Note: getQRCode est une fonction qui renvoie le QR Code pour la connexion
-// au client WhatsApp
 router.get("/qr", getQRCode);
-
 router.post('/send-offer', sendOfferToAllClients);
 router.post('/send-message', sendMessageToClient);
+router.get('/test-priority', testPrioritySystem);
 
-
+// New route for priority checking
+router.post('/check-priority', checkMessagePriority);
+router.get('/test-openrouter', async (req, res) => {
+  try {
+    const testPrompt = "Hello, how are you?";
+    const response = await OpenRouterService.generateResponse(testPrompt, "212600000000@c.us");
+    res.json({ 
+      success: true, 
+      response,
+      openRouterKey: process.env.OPENROUTER_API_KEY ? 'configured' : 'missing' 
+    });
+  } catch (error) {
+    res.status(500).json({ 
+      success: false, 
+      error: error.message,
+      stack: process.env.NODE_ENV === 'development' ? error.stack : undefined
+    });
+  }
+});
 export default router;

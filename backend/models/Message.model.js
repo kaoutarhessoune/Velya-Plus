@@ -25,6 +25,23 @@ const messageSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
+   priorityScore: {
+    type: Number,
+    default: 0
+  },
+  priorityLevel: {
+    type: String,
+    enum: ['low', 'medium', 'high'],
+    default: 'low'
+  },
+  metadata: {
+    priorityComponents: {
+      keywordScore: Number,
+      sentimentScore: Number,
+      lengthFactor: Number,
+      foundKeywords: [String]
+    }
+  }
 });
 
 messageSchema.pre('save', function(next) {

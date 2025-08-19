@@ -20,7 +20,7 @@ const __dirname = path.dirname(__filename);
 
 // 🔧 Middlewares globaux
 app.use(cors({
-    origin: process.env.CLIENT_URL,
+    origin: process.env.CLIENT_URL  || "http://localhost:3000",
     credentials: true
 }));
 app.use(express.json());
@@ -42,6 +42,9 @@ import apiRoutes from './routes/api.js';
 import contactRoutes from './routes/contact.route.js';
 import authRoutes from "./routes/authRoutes.js";
 import clientRoutes from "./routes/client.route.js";
+// Add this new import line with the others
+import urgentMessagesRoutes from "./routes/urgentMessage.route.js";  // <-- Add this line
+
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use("/api/whatsapp", whatsappRoutes);
@@ -53,7 +56,9 @@ app.use('/api/stats', statsRoutes);
 app.use('/api', apiRoutes);
 app.use('/api/faqs', faqRoutes);
 app.use('/api/contact', contactRoutes);
-app.use('/api/clients',clientRoutes)
+app.use('/api/clients',clientRoutes);
+// Add this new route line with the others
+app.use('/api/urgent-messages', urgentMessagesRoutes);
 // 🔁 Route de test
 app.get("/", (req, res) => {
     res.send("✅ API en ligne !");

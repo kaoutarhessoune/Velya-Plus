@@ -121,13 +121,13 @@ export const login = async (req, res) => {
     res.status(200).json({
       message: 'Login successful',
       token,
-      user: {
-        _id: user._id,
-        email: user.email,
-        role: user.role,
-        fname: user.fname,
-        lname: user.lname,
-        isVerified: user.isVerified
+      user:{
+        _id:user._id,
+        email:user.email,
+        role:user.role,
+        fname:user.fname,
+        lname:user.lname,
+        isVerified:user.isVerified
       }
     });
   } catch (error) {
