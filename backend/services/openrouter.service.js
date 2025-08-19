@@ -60,7 +60,27 @@ const OPENROUTER_API_KEY="sk-or-v1-5bd6470252c033e09433dc90de49d443169468f334b28
 export const generateResponse = async (message, from, msgMeta) => {
   try {
     const lowerMsg = message.toLowerCase();
+if (lowerMsg.includes("commande") || lowerMsg.includes("suivi")) {
+  // Extraire un numéro de commande (ex: 1234)
+  const match = message.match(/\d{4,}/);
+  if (match) {
+    const leadID = Number(match[0]);
+    const commande = await Commande.findOne({ leadID });
 
+    if (commande) {
+      let statusMsg = `📦 Suivi de votre commande #${commande.leadID}\n`;
+      statusMsg += `- Statut : ${commande.status}\n`;
+      if (commande.shippedAt) statusMsg += `🚚 Expédiée le : ${commande.shippedAt.toLocaleDateString()}\n`;
+      if (commande.deliveredAt) statusMsg += `✅ Livrée le : ${commande.deliveredAt.toLocaleDateString()}\n`;
+      if (commande.returnedAt) statusMsg += `↩️ Retournée le : ${commande.returnedAt.toLocaleDateString()}\n`;
+      return statusMsg;
+    } else {
+      return `❌ Désolé, aucune commande trouvée avec l’ID ${leadID}.`;
+    }
+  } else {
+    return "ℹ️ Merci de préciser le numéro de votre commande (ex: 'commande 1234').";
+  }
+}
     // 🎁 OFFRES
     if (lowerMsg.includes("offre") || lowerMsg.includes("promo")) {
       const offers = await Offer.find({}).sort({ createdAt: -1 }).limit(5);
