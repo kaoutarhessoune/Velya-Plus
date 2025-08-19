@@ -5,29 +5,32 @@ import {
     initConnection, 
     checkSession,
     logout, 
-    sendMessage, 
+    sendMessageToClient, 
     getQRCode, 
-    sendOfferToAllClients, 
-    sendMessageToClient
+    sendOfferToAllClients
 } from '../controllers/whatsapp.controller.js';
 
 const router = express.Router();
 
-router.get('/status', getConnectionStatus); // Vérifier l'état de connexion
-router.post('/init', initConnection); // Initialiser la connexion
-router.post('/logout', logout); // Déconnecter
+// Vérifier l'état de connexion
+router.get('/status', getConnectionStatus);
+
+// Initialiser la connexion WhatsApp
+router.post('/init', initConnection);
+
+// Déconnecter le client
+router.post('/logout', logout);
+
+// Vérifier si le client est connecté
 router.get('/check-session', checkSession);
 
-// Route pour envoyer un message
-router.post("/send", sendMessage);
-
-// Route pour obtenir le QR Code
-// Note: getQRCode est une fonction qui renvoie le QR Code pour la connexion
-// au client WhatsApp
-router.get("/qr", getQRCode);
-
-router.post('/send-offer', sendOfferToAllClients);
+// Envoyer un message à un numéro spécifique
 router.post('/send-message', sendMessageToClient);
 
+// Envoyer un message à plusieurs clients
+router.post('/send-offer', sendOfferToAllClients);
+
+// Obtenir le QR Code pour la connexion
+router.get('/qr', getQRCode);
 
 export default router;

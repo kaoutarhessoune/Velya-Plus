@@ -1,6 +1,3 @@
-
-
-// routes/yourRouteFile.js
 import express from 'express';
 import { importData } from '../controllers/excel.controller.js'; // Importer la fonction du contrôleur
 
