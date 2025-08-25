@@ -1,4 +1,3 @@
-//UserDropdown.jsx
 /* eslint-disable tailwindcss/no-contradicting-classname */
 import { useState } from "react";
 import { DropdownItem } from "../home/DropdownItem";
