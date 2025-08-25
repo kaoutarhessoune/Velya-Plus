@@ -3,6 +3,7 @@ import { client, initializeClient, logoutClient, connectionState } from "../conf
 import Offer from "../models/offer.model.js";
 import Product from "../models/product.model.js";
 import Commande from "../models/Commande.model.js";
+import Conversation from "../models/Conversation.model.js";
 
 // Initialiser la connexion WhatsApp
 export const initWhatsapp = async () => {
@@ -100,44 +101,55 @@ if (lowerMsg.includes("commande") || lowerMsg.includes("suivi")) {
         `📦 ${p.name} (${p.SKU})\n💰 ${p.price} MAD\n${p.description}\n🖼️ ${p.imageProduct || "Pas d'image"}`
       ).join("\n\n");
     }
+// 🛒 COMMANDES (exemple : "commander XYZ", "cmd PROD-003", "bghit ndwz PROD-003")
+if (lowerMsg.includes("commander") || lowerMsg.includes("cmd") || lowerMsg.includes("ndwz") || lowerMsg.includes("acheter") || lowerMsg.includes("bghit")) {
+  // Chercher un SKU type PROD-123 dans le message
+  const skuMatch = message.match(/PROD-\d+/i);
+  if (!skuMatch) {
+    return "⚠️ Merci d’indiquer le code produit (ex: PROD-003).";
+  }
 
-    // 🛒 COMMANDES (exemple simple : "commander XYZ")
-    if (lowerMsg.includes("commander")) {
-      const words = lowerMsg.split(" ");
-      const sku = words[words.length - 1].toUpperCase(); // dernier mot comme SKU
-      const product = await Product.findOne({ SKU: sku });
+  const sku = skuMatch[0].toUpperCase();
+  const product = await Product.findOne({ SKU: sku });
 
-      if (!product) return `❌ Produit avec SKU ${sku} introuvable.`;
+  if (!product) return `❌ Produit avec SKU ${sku} introuvable.`;
 
-      const leadID = Date.now(); // ID unique
-      const commande = await Commande.create({
-        leadID,
-        status: "pending",
-        statusMsg: false
-      });
+  const leadID = Date.now(); // ID unique
+  const commande = await Commande.create({
+    leadID,
+    product: product._id,
+    userId: from,
+    status: "pending",
+    statusMsg: false
+  });
 
-      return `✅ Commande créée (#${leadID})\nProduit: ${product.name}\nPrix: ${product.price} MAD`;
-    }
+  return `✅ Commande créée (#${leadID})\nProduit: ${product.name}\nPrix: ${product.price} MAD`;
+}
 
     // 🧠 Sinon → réponse OpenRouter
-    const payload = {
-  model: "openai/gpt-4o-mini",
-  messages: [
-    {
-      role: "system",
-      content: `Tu es un agent de service client professionnel.
-      - Réponds toujours de manière polie, claire et utile.
-      - IMPORTANT : détecte automatiquement la langue ou le dialecte du client (français, arabe classique, darija, khaliji, anglais, etc.) et réponds dans cette même langue. 
-      - Si le client mélange plusieurs langues, continue dans la langue dominante de son message.`
-    },
-    {
-      role: "user",
-      content: message
+    let conversation = await Conversation.findOne({ userId: from });
+    if (!conversation) {
+      conversation = new Conversation({ userId: from, history: [] });
     }
-  ]
-};
+    // Ajouter le message utilisateur
+    conversation.history.push({ role: "user", content: message });
 
-
+    // Garder seulement les 15 derniers messages (éviter surcharge API)
+    if (conversation.history.length > 15) {
+      conversation.history = conversation.history.slice(-15);
+    }
+    const payload = {
+      model: "openai/gpt-4o-mini",
+      messages: [
+        { role: "system", 
+          content: `Tu es un agent de service client professionnel pour l’entreprise Velya+.
+Ta mission est :
+Répondre aux questions des clients de façon claire, concise et professionnelle, Comprendre le contexte d'une conversation : garde en mémoire les messages précédents du même client (utilise l’historique fourni)
+, Ne jamais sortir du rôle d’agent de service client, Si une information n’est pas disponible en base, informe poliment le client, Sois poli, chaleureux et rassurant, mais reste professionnel.` },
+          
+          ...conversation.history
+        ]
+      }; 
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -153,18 +165,16 @@ if (lowerMsg.includes("commande") || lowerMsg.includes("suivi")) {
 
     const data = await response.json();
     console.log("OpenRouter API response:", JSON.stringify(data, null, 2));
-
-    if (data?.choices?.length > 0) {
-      return data.choices[0].message.content;
-    } else {
-      return "⚠️ L'API n'a pas renvoyé de contenu.";
-    }
+    const reply = data?.choices?.[0]?.message?.content || "⚠️ Pas de réponse disponible.";
+  // Ajouter la réponse du bot à l’historique
+    conversation.history.push({ role: "assistant", content: reply });
+    await conversation.save();
+    return reply;
   } catch (error) {
     console.error("OpenRouter generateResponse error:", error.message);
     return "⚠️ Une erreur est survenue, veuillez réessayer plus tard.";
   }
-};
-
+}; 
 
 const openRouterService = {
   initWhatsapp,
