@@ -4,6 +4,7 @@ import Offer from "../models/offer.model.js";
 import Product from "../models/product.model.js";
 import Commande from "../models/Commande.model.js";
 import Conversation from "../models/Conversation.model.js";
+import fetch from "node-fetch";
 
 // Initialiser la connexion WhatsApp
 export const initWhatsapp = async () => {
@@ -54,102 +55,130 @@ export const sendMessageToAll = async (numbers, message) => {
     results.push({ number, ...result });
   }
   return results;
-};// services/openrouter.service.js
-import fetch from "node-fetch";
+}; 
 
-const OPENROUTER_API_KEY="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";
-export const generateResponse = async (message, from, msgMeta) => {
+const OPENROUTER_API_KEY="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"; 
+ export const generateResponse = async (message, from, msgMeta) => {
   try {
     const lowerMsg = message.toLowerCase();
-if (lowerMsg.includes("commande") || lowerMsg.includes("suivi")) {
-  // Extraire un numéro de commande (ex: 1234)
-  const match = message.match(/\d{4,}/);
-  if (match) {
-    const leadID = Number(match[0]);
-    const commande = await Commande.findOne({ leadID });
 
-    if (commande) {
-      let statusMsg = `📦 Suivi de votre commande #${commande.leadID}\n`;
-      statusMsg += `- Statut : ${commande.status}\n`;
-      if (commande.shippedAt) statusMsg += `🚚 Expédiée le : ${commande.shippedAt.toLocaleDateString()}\n`;
-      if (commande.deliveredAt) statusMsg += `✅ Livrée le : ${commande.deliveredAt.toLocaleDateString()}\n`;
-      if (commande.returnedAt) statusMsg += `↩️ Retournée le : ${commande.returnedAt.toLocaleDateString()}\n`;
-      return statusMsg;
-    } else {
-      return `❌ Désolé, aucune commande trouvée avec l’ID ${leadID}.`;
+    // ---------- 1. Détection intention ----------
+    const intentDetection = (msg) => {
+      const lower = msg.toLowerCase();
+
+      // Mots-clés pour suivi commande
+      const suiviKeywords = ["suivi", "track", "order status", "commande n°", "cmd n°", "statut"];
+      // Mots-clés pour nouvelle commande
+      const newOrderKeywords = ["bghit", "ndwz", "ndewez", "commander", "acheter", "cmd"];
+
+      if (newOrderKeywords.some(k => lower.includes(k))) return "new_order";
+      if (suiviKeywords.some(k => lower.includes(k)) || /\bcommande\s*\d{3,}/.test(lower)) return "order_tracking";
+      
+      return "other";
+    };
+
+    const intent = intentDetection(message);
+
+    // ---------- 2. Cas : Suivi commande ----------
+    if (intent === "order_tracking") {
+      const match = message.match(/\d{3,}/);
+      if (match) {
+        const leadID = Number(match[0]);
+        const commande = await Commande.findOne({ leadID }).populate("product");
+
+        if (commande) {
+          let statusMsg = `📦 Suivi commande #${commande.leadID}\n`;
+          statusMsg += `Produit: ${commande.product?.name || "N/A"}\n`;
+          statusMsg += `Statut: ${commande.status}\n`;
+          if (commande.shippedAt) statusMsg += `🚚 Expédiée le: ${commande.shippedAt.toLocaleDateString()}\n`;
+          if (commande.deliveredAt) statusMsg += `✅ Livrée le: ${commande.deliveredAt.toLocaleDateString()}\n`;
+          if (commande.returnedAt) statusMsg += `↩️ Retournée le: ${commande.returnedAt.toLocaleDateString()}\n`;
+
+          return statusMsg;
+        } else {
+          return `❌ Aucune commande trouvée avec ID ${leadID}.`;
+        }
+      }
+      return "📦 Donne-moi le numéro de ta commande (ex: commande 1234).";
     }
-  } else {
-    return "ℹ️ Merci de préciser le numéro de votre commande (ex: 'commande 1234').";
-  }
-}
-    // 🎁 OFFRES
-    if (lowerMsg.includes("offre") || lowerMsg.includes("promo")) {
-      const offers = await Offer.find({}).sort({ createdAt: -1 }).limit(5);
-      if (offers.length === 0) return "Aucune offre disponible actuellement.";
 
-      return offers.map(o =>
-        `🎁 ${o.text}\n🌐 ${o.storeUrl || "Pas de lien"}\n🖼️ ${o.image || "Pas d'image"}`
-      ).join("\n\n");
+    // ---------- 3. Cas : Nouvelle commande ----------
+    if (intent === "new_order") {
+      const skuMatch = message.match(/PROD-\d+/i);
+
+      if (!skuMatch) {
+        return "🛒 Quel produit veux-tu ? Donne-moi le code (ex: PROD-003).";
+      }
+
+      const sku = skuMatch[0].toUpperCase();
+      const product = await Product.findOne({ SKU: sku });
+      if (!product) return `❌ Produit avec code ${sku} introuvable.`;
+
+      let conversation = await Conversation.findOne({ userId: from });
+      if (!conversation) conversation = new Conversation({ userId: from, history: [] });
+
+      conversation.pendingOrder = {
+        sku,
+        productId: product._id,
+        productName: product.name,
+        price: product.price
+      };
+      await conversation.save();
+
+      return `🛒 Tu veux confirmer l’achat de *${product.name}* à *${product.price} MAD* ? Réponds par *OUI* ou *NON*.`;
     }
 
-    // 📦 PRODUITS
-    if (lowerMsg.includes("produit") || lowerMsg.includes("catalogue")) {
-      const products = await Product.find({ isActive: true }).limit(10);
-      if (products.length === 0) return "Aucun produit disponible.";
+    // ---------- 4. Confirmation commande ----------
+    if (["oui", "yes", "نعم", "iwa"].includes(lowerMsg)) {
+      let conversation = await Conversation.findOne({ userId: from });
+      if (conversation?.pendingOrder) {
+        const { productId, productName, price } = conversation.pendingOrder;
+        const leadID = Date.now();
 
-      return products.map(p =>
-        `📦 ${p.name} (${p.SKU})\n💰 ${p.price} MAD\n${p.description}\n🖼️ ${p.imageProduct || "Pas d'image"}`
-      ).join("\n\n");
+        await Commande.create({ leadID, product: productId, userId: from, status: "pending" });
+
+        conversation.pendingOrder = null;
+        await conversation.save();
+
+        return `✅ Commande confirmée (#${leadID})\nProduit: ${productName}\nPrix: ${price} MAD.`;
+      }
     }
-// 🛒 COMMANDES (exemple : "commander XYZ", "cmd PROD-003", "bghit ndwz PROD-003")
-if (lowerMsg.includes("commander") || lowerMsg.includes("cmd") || lowerMsg.includes("ndwz") || lowerMsg.includes("acheter") || lowerMsg.includes("bghit")) {
-  // Chercher un SKU type PROD-123 dans le message
-  const skuMatch = message.match(/PROD-\d+/i);
-  if (!skuMatch) {
-    return "⚠️ Merci d’indiquer le code produit (ex: PROD-003).";
-  }
 
-  const sku = skuMatch[0].toUpperCase();
-  const product = await Product.findOne({ SKU: sku });
+    // ---------- 5. Annulation commande ----------
+    if (["non", "la", "no"].includes(lowerMsg)) {
+      let conversation = await Conversation.findOne({ userId: from });
+      if (conversation?.pendingOrder) {
+        conversation.pendingOrder = null;
+        await conversation.save();
+        return "❌ Commande annulée. Tu peux voir notre catalogue avec 'produits'.";
+      }
+    }
 
-  if (!product) return `❌ Produit avec SKU ${sku} introuvable.`;
-
-  const leadID = Date.now(); // ID unique
-  const commande = await Commande.create({
-    leadID,
-    product: product._id,
-    userId: from,
-    status: "pending",
-    statusMsg: false
-  });
-
-  return `✅ Commande créée (#${leadID})\nProduit: ${product.name}\nPrix: ${product.price} MAD`;
-}
-
-    // 🧠 Sinon → réponse OpenRouter
+    // ---------- 6. Sinon : réponse OpenAI ----------
     let conversation = await Conversation.findOne({ userId: from });
-    if (!conversation) {
-      conversation = new Conversation({ userId: from, history: [] });
-    }
-    // Ajouter le message utilisateur
-    conversation.history.push({ role: "user", content: message });
+    if (!conversation) conversation = new Conversation({ userId: from, history: [] });
 
-    // Garder seulement les 15 derniers messages (éviter surcharge API)
-    if (conversation.history.length > 15) {
-      conversation.history = conversation.history.slice(-15);
-    }
+    conversation.history.push({ role: "user", content: message });
+    if (conversation.history.length > 15) conversation.history = conversation.history.slice(-15);
+
     const payload = {
       model: "openai/gpt-4o-mini",
       messages: [
-        { role: "system", 
-          content: `Tu es un agent de service client professionnel pour l’entreprise Velya+.
-Ta mission est :
-Répondre aux questions des clients de façon claire, concise et professionnelle, Comprendre le contexte d'une conversation : garde en mémoire les messages précédents du même client (utilise l’historique fourni)
-, Ne jamais sortir du rôle d’agent de service client, Si une information n’est pas disponible en base, informe poliment le client, Sois poli, chaleureux et rassurant, mais reste professionnel.` },
-          
-          ...conversation.history
-        ]
-      }; 
+        {
+          role: "system",
+          content: `
+            Tu es un assistant e-commerce intelligent.
+            - Détecte automatiquement la langue/dialecte du client.
+            - Réponds dans la même langue ou dialecte (darija, arabe, français...).
+            - Si on te parle en darija, réponds uniquement en darija.
+            - Sois clair, simple et professionnel.
+          `
+        },
+        ...conversation.history
+      ],
+      temperature: 0.3
+    };
+
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -159,22 +188,20 @@ Répondre aux questions des clients de façon claire, concise et professionnelle
       body: JSON.stringify(payload)
     });
 
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status} - ${response.statusText}`);
-    }
-
+    if (!response.ok) throw new Error(`HTTP ${response.status} - ${response.statusText}`);
     const data = await response.json();
-    console.log("OpenRouter API response:", JSON.stringify(data, null, 2));
+
     const reply = data?.choices?.[0]?.message?.content || "⚠️ Pas de réponse disponible.";
-  // Ajouter la réponse du bot à l’historique
     conversation.history.push({ role: "assistant", content: reply });
     await conversation.save();
+
     return reply;
+
   } catch (error) {
     console.error("OpenRouter generateResponse error:", error.message);
-    return "⚠️ Une erreur est survenue, veuillez réessayer plus tard.";
+    return "⚠️ Une erreur est survenue, réessaye plus tard.";
   }
-}; 
+};
 
 const openRouterService = {
   initWhatsapp,

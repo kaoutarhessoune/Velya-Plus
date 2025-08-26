@@ -68,9 +68,7 @@ export const createProduct = async (req, res) => {
 
 // Get all products
 export const getAllProducts = async (req, res) => {
-  try {
-    
-    
+  try {    
     const products = await Product.find().sort({ createdAt: -1 });
     
     res.json({
@@ -121,8 +119,6 @@ export const updateProduct = async (req, res) => {
 
     // Handle product image update
     if (req.files?.imageProduct) {
-
-      
       const result = await cloudinary.uploader.upload(req.files.imageProduct[0].path, {
         folder: "products",
       });
@@ -159,7 +155,6 @@ export const updateProduct = async (req, res) => {
     res.status(400).json({ message: error.message });
   }
 };
-
 // Toggle product active status
 export const toggleProductActive = async (req, res) => {
   try {
