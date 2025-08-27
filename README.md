@@ -35,3 +35,10 @@ npm start
 
 FRONTEND_URL=http://localhost:5173
 BACKEND_URL=http://localhost:5000
+
+## Owners du projet
+- Kaoutar Hessoune
+- Olaya El guarch
+- Majida El-fadil
+- Soumiya Ouchen
+- Sif Abdellah
