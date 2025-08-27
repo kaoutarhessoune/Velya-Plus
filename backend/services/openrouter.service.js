@@ -6,7 +6,10 @@ import Commande from "../models/Commande.model.js";
 import Conversation from "../models/Conversation.model.js";
 import fetch from "node-fetch";
 
-// Initialiser la connexion WhatsApp
+// Clé OpenRouter
+const OPENROUTER_API_KEY = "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";
+
+// Initialiser WhatsApp
 export const initWhatsapp = async () => {
   try {
     await initializeClient();
@@ -16,17 +19,17 @@ export const initWhatsapp = async () => {
   }
 };
 
-// Obtenir le statut de connexion
-export const getStatus = () => {
-  return { status: connectionState.status, qrCode: connectionState.qrCode, userInfo: connectionState.userInfo };
-};
+// Statut de connexion
+export const getStatus = () => ({
+  status: connectionState.status,
+  qrCode: connectionState.qrCode,
+  userInfo: connectionState.userInfo
+});
 
-// Obtenir le QR Code pour la connexion
-export const getQRCode = () => {
-  return { qrCode: connectionState.qrCode };
-};
+// Obtenir QR Code
+export const getQRCode = () => ({ qrCode: connectionState.qrCode });
 
-// Déconnecter le client
+// Déconnecter
 export const logoutWhatsapp = async () => {
   try {
     const result = await logoutClient();
@@ -36,7 +39,7 @@ export const logoutWhatsapp = async () => {
   }
 };
 
-// Envoyer un message à un numéro spécifique
+// Envoyer message à un numéro
 export const sendMessageTo = async (to, message) => {
   try {
     if (!client.info) throw new Error("Client not connected");
@@ -47,7 +50,7 @@ export const sendMessageTo = async (to, message) => {
   }
 };
 
-// Envoyer un message à plusieurs clients
+// Envoyer message à plusieurs clients
 export const sendMessageToAll = async (numbers, message) => {
   const results = [];
   for (let number of numbers) {
@@ -55,111 +58,114 @@ export const sendMessageToAll = async (numbers, message) => {
     results.push({ number, ...result });
   }
   return results;
-}; 
+};
 
-const OPENROUTER_API_KEY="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"; 
- export const generateResponse = async (message, from, msgMeta) => {
+// Détecter intention
+const detectIntent = (msg) => {
+  const lower = msg.toLowerCase();
+  const suiviKeywords = ["suivi", "track", "order status", "commande n°", "cmd n°", "statut"];
+  const newOrderKeywords = ["bghit", "ndwz", "ndewez", "commander", "acheter", "cmd"];
+  const catalogueKeywords = ["produits", "catalogue", "listes des produits", "chno 3ndkom"];
+
+  if (newOrderKeywords.some(k => lower.includes(k))) return "new_order";
+  if (suiviKeywords.some(k => lower.includes(k)) || /\bcommande\s*\d{3,}/.test(lower)) return "order_tracking";
+  if (catalogueKeywords.some(k => lower.includes(k))) return "catalogue";
+  if (["oui", "yes", "نعم", "iwa"].includes(lower)) return "confirm";
+  if (["non", "la", "no"].includes(lower)) return "cancel";
+  return "other";
+};
+
+// Détecter langue/dialecte
+const detectLanguage = (msg) => {
+  const lower = msg.toLowerCase();
+  if (/[أ-ي]/.test(msg)) return "arabic";
+  if (["bghit", "ndwz", "ndewez", "chno", "3ndkom"].some(k => lower.includes(k))) return "darija";
+  if (/[a-z]/.test(msg)) {
+    if (["yes", "no", "track", "order"].some(k => lower.includes(k))) return "english";
+    return "french";
+  }
+  return "french";
+};
+
+// Générer réponse via OpenRouter
+export const generateResponse = async (message, from, msgMeta) => {
   try {
     const lowerMsg = message.toLowerCase();
+    const intent = detectIntent(message);
+    const lang = detectLanguage(message);
 
-    // ---------- 1. Détection intention ----------
-    const intentDetection = (msg) => {
-      const lower = msg.toLowerCase();
+    let conversation = await Conversation.findOne({ userId: from });
+    if (!conversation) conversation = new Conversation({ userId: from, history: [] });
 
-      // Mots-clés pour suivi commande
-      const suiviKeywords = ["suivi", "track", "order status", "commande n°", "cmd n°", "statut"];
-      // Mots-clés pour nouvelle commande
-      const newOrderKeywords = ["bghit", "ndwz", "ndewez", "commander", "acheter", "cmd"];
-
-      if (newOrderKeywords.some(k => lower.includes(k))) return "new_order";
-      if (suiviKeywords.some(k => lower.includes(k)) || /\bcommande\s*\d{3,}/.test(lower)) return "order_tracking";
-      
-      return "other";
-    };
-
-    const intent = intentDetection(message);
-
-    // ---------- 2. Cas : Suivi commande ----------
+    // Gestion des intentions basiques avec interaction DB
+    let contextInfo = "";
+    
     if (intent === "order_tracking") {
       const match = message.match(/\d{3,}/);
       if (match) {
         const leadID = Number(match[0]);
         const commande = await Commande.findOne({ leadID }).populate("product");
-
         if (commande) {
-          let statusMsg = `📦 Suivi commande #${commande.leadID}\n`;
-          statusMsg += `Produit: ${commande.product?.name || "N/A"}\n`;
-          statusMsg += `Statut: ${commande.status}\n`;
-          if (commande.shippedAt) statusMsg += `🚚 Expédiée le: ${commande.shippedAt.toLocaleDateString()}\n`;
-          if (commande.deliveredAt) statusMsg += `✅ Livrée le: ${commande.deliveredAt.toLocaleDateString()}\n`;
-          if (commande.returnedAt) statusMsg += `↩️ Retournée le: ${commande.returnedAt.toLocaleDateString()}\n`;
-
-          return statusMsg;
+          contextInfo = `Le client souhaite suivre sa commande #${leadID}. Détails : produit = ${commande.product?.name || "N/A"}, statut = ${commande.status}`;
+          if (commande.shippedAt) contextInfo += `, expédiée le: ${commande.shippedAt.toLocaleDateString()}`;
+          if (commande.deliveredAt) contextInfo += `, livrée le: ${commande.deliveredAt.toLocaleDateString()}`;
+          if (commande.returnedAt) contextInfo += `, retournée le: ${commande.returnedAt.toLocaleDateString()}`;
         } else {
-          return `❌ Aucune commande trouvée avec ID ${leadID}.`;
+          contextInfo = `Le client a demandé le suivi de commande #${leadID}, mais aucune commande trouvée.`;
         }
       }
-      return "📦 Donne-moi le numéro de ta commande (ex: commande 1234).";
     }
 
-    // ---------- 3. Cas : Nouvelle commande ----------
     if (intent === "new_order") {
       const skuMatch = message.match(/PROD-\d+/i);
-
-      if (!skuMatch) {
-        return "🛒 Quel produit veux-tu ? Donne-moi le code (ex: PROD-003).";
+      if (skuMatch) {
+        const sku = skuMatch[0].toUpperCase();
+        const product = await Product.findOne({ SKU: sku });
+        if (product) {
+          conversation.pendingOrder = {
+            sku,
+            productId: product._id,
+            productName: product.name,
+            price: product.price
+          };
+          await conversation.save();
+          contextInfo = `Le client souhaite commander le produit ${product.name} (SKU: ${sku}, prix: ${product.price} MAD).`;
+        } else {
+          contextInfo = `Le client a demandé un produit avec SKU ${sku}, mais il est introuvable.`;
+        }
       }
+    }
 
-      const sku = skuMatch[0].toUpperCase();
-      const product = await Product.findOne({ SKU: sku });
-      if (!product) return `❌ Produit avec code ${sku} introuvable.`;
+    if (intent === "catalogue") {
+      const products = await Product.find({});
+      if (products.length) {
+        const productList = products.map(p => `${p.name} (Code: ${p.SKU}, prix: ${p.price} MAD)`).join("\n");
+        contextInfo = `Le client demande le catalogue. Produits disponibles :\n${productList}`;
+      } else {
+        contextInfo = "Le client demande le catalogue, mais aucun produit n'est disponible.";
+      }
+    }
 
-      let conversation = await Conversation.findOne({ userId: from });
-      if (!conversation) conversation = new Conversation({ userId: from, history: [] });
-
-      conversation.pendingOrder = {
-        sku,
-        productId: product._id,
-        productName: product.name,
-        price: product.price
-      };
+    if (intent === "confirm" && conversation?.pendingOrder) {
+      const { productName, price } = conversation.pendingOrder;
+      const leadID = Date.now();
+      await Commande.create({ leadID, product: conversation.pendingOrder.productId, userId: from, status: "pending" });
+      conversation.pendingOrder = null;
       await conversation.save();
-
-      return `🛒 Tu veux confirmer l’achat de *${product.name}* à *${product.price} MAD* ? Réponds par *OUI* ou *NON*.`;
+      contextInfo = `Le client confirme sa commande. Détails : produit = ${productName}, prix = ${price} MAD, ID commande = ${leadID}`;
     }
 
-    // ---------- 4. Confirmation commande ----------
-    if (["oui", "yes", "نعم", "iwa"].includes(lowerMsg)) {
-      let conversation = await Conversation.findOne({ userId: from });
-      if (conversation?.pendingOrder) {
-        const { productId, productName, price } = conversation.pendingOrder;
-        const leadID = Date.now();
-
-        await Commande.create({ leadID, product: productId, userId: from, status: "pending" });
-
-        conversation.pendingOrder = null;
-        await conversation.save();
-
-        return `✅ Commande confirmée (#${leadID})\nProduit: ${productName}\nPrix: ${price} MAD.`;
-      }
-    }
-    // ---------- 5. Annulation commande ----------
-    if (["non", "la", "no"].includes(lowerMsg)) {
-      let conversation = await Conversation.findOne({ userId: from });
-      if (conversation?.pendingOrder) {
-        conversation.pendingOrder = null;
-        await conversation.save();
-        return "❌ Commande annulée. Tu peux voir notre catalogue avec 'produits'.";
-      }
+    if (intent === "cancel" && conversation?.pendingOrder) {
+      conversation.pendingOrder = null;
+      await conversation.save();
+      contextInfo = `Le client annule sa commande en cours.`;
     }
 
-    // ---------- 6. Sinon : réponse OpenAI ----------
-    let conversation = await Conversation.findOne({ userId: from });
-    if (!conversation) conversation = new Conversation({ userId: from, history: [] });
-
+    // Ajouter le message utilisateur à l'historique
     conversation.history.push({ role: "user", content: message });
     if (conversation.history.length > 15) conversation.history = conversation.history.slice(-15);
 
+    // Prompt OpenRouter
     const payload = {
       model: "openai/gpt-4o-mini",
       messages: [
@@ -167,10 +173,9 @@ const OPENROUTER_API_KEY="sk-or-v1-5bd6470252c033e09433dc90de49d443169468f334b28
           role: "system",
           content: `
             Tu es un assistant e-commerce intelligent.
-            - Détecte automatiquement la langue/dialecte du client.
-            - Réponds dans la même langue ou dialecte (darija, arabe, français...).
-            - Si on te parle en darija, réponds uniquement en darija.
+            - Réponds dans la même langue/dialecte que le client.
             - Sois clair, simple et professionnel.
+            - Prends en compte le contexte suivant : ${contextInfo}
           `
         },
         ...conversation.history
@@ -189,8 +194,9 @@ const OPENROUTER_API_KEY="sk-or-v1-5bd6470252c033e09433dc90de49d443169468f334b28
 
     if (!response.ok) throw new Error(`HTTP ${response.status} - ${response.statusText}`);
     const data = await response.json();
-
     const reply = data?.choices?.[0]?.message?.content || "⚠️ Pas de réponse disponible.";
+
+    // Ajouter la réponse à l'historique
     conversation.history.push({ role: "assistant", content: reply });
     await conversation.save();
 
@@ -202,6 +208,7 @@ const OPENROUTER_API_KEY="sk-or-v1-5bd6470252c033e09433dc90de49d443169468f334b28
   }
 };
 
+// Export
 const openRouterService = {
   initWhatsapp,
   getStatus,
