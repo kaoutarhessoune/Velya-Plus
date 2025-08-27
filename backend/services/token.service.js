@@ -18,3 +18,4 @@ export const verifyToken = async (token) => {
 export const deleteToken = async (token) => {
   await Token.deleteOne({ token });
 };
+

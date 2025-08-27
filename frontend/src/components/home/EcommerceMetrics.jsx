@@ -1,8 +1,7 @@
-//EcommerceMetrrics.jsx
+// EcommerceMetrics.jsx
 import Badge from "./Badge";
-import { useState, useEffect } from 'react';
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-
 
 export default function EcommerceMetrics() {
   const [stats, setStats] = useState(null);
@@ -10,18 +9,17 @@ export default function EcommerceMetrics() {
   const [error, setError] = useState(null);
   const navigate = useNavigate();
 
- 
   useEffect(() => {
     const fetchDashboardStats = async () => {
       try {
-        const response = await fetch('http://localhost:5000/api/stats/dashboard');
+        const response = await fetch("http://localhost:5000/api/stats/dashboard");
         if (!response.ok) {
-          throw new Error('Failed to fetch dashboard stats');
+          throw new Error("Failed to fetch dashboard stats");
         }
         const data = await response.json();
         setStats(data.data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Unknown error');
+        setError(err instanceof Error ? err.message : "Unknown error");
       } finally {
         setLoading(false);
       }
@@ -30,21 +28,39 @@ export default function EcommerceMetrics() {
     fetchDashboardStats();
   }, []);
 
-  if (loading) return <div className="text-center my-12">
-    <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#64FF07]"></div>
-    <p className="mt-4 text-black dark:text-gray-100">Chargement des produits...</p>
-  </div>;
-  if (error) return <div className="text-center py-8 text-red-500">Error: {error}</div>;
+  if (loading)
+    return (
+      <div className="text-center my-12">
+        <div className="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#64FF07]"></div>
+        <p className="mt-4 text-black dark:text-gray-100">
+          Chargement des produits...
+        </p>
+      </div>
+    );
+
+  if (error)
+    return (
+      <div className="text-center py-8">
+        <p className="text-red-500 mb-4">Error: {error}</p>
+        <button
+          onClick={() => window.location.reload()}
+          className="bg-[#64FF07] px-4 py-2 rounded-lg"
+        >
+          Réessayer
+        </button>
+      </div>
+    );
+
   if (!stats) return <div className="text-center py-8">No data available</div>;
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 md:gap-6">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:gap-6">
       <MetricCard
         title="Customers"
         value={stats.totalClients}
         icon="/icons/Customers.svg"
         change={stats.changes.clients}
-        trend={stats.changes.clients >= 0 ? 'up' : 'down'}
+        trend={stats.changes.clients >= 0 ? "up" : "down"}
         onClick={() => navigate("/clients")}
       />
       <MetricCard
@@ -55,21 +71,20 @@ export default function EcommerceMetrics() {
         trend={stats.changes.orders >= 0 ? "up" : "down"}
         onClick={() => navigate("/orders")}
       />
-
       <MetricCard
-        title="products"
+        title="Products"
         value={stats.totalProducts}
         icon="/icons/box.svg"
-        change={stats.changes.products}
-        trend={stats.changes.products >= 0 ? 'up' : 'down'}
+        change={stats.changes.products || 0}
+        trend={(stats.changes.products || 0) >= 0 ? "up" : "down"}
         onClick={() => navigate("/products")}
       />
       <MetricCard
-        title="Users"
+        title="New Users"
         value={stats.newClientsLastMonth}
         icon="/icons/Customers.svg"
         change={stats.changes.newClients}
-        trend={stats.changes.newClients >= 0 ? 'up' : 'down'}
+        trend={stats.changes.newClients >= 0 ? "up" : "down"}
         onClick={() => navigate("/users")}
       />
       <MetricCard
@@ -77,7 +92,7 @@ export default function EcommerceMetrics() {
         value={stats.messageCount}
         icon="/icons/message-send.svg"
         change={stats.changes.messages}
-        trend={stats.changes.messages >= 0 ? 'up' : 'down'}
+        trend={stats.changes.messages >= 0 ? "up" : "down"}
         onClick={() => navigate("/messages")}
       />
       <MetricCard
@@ -85,12 +100,13 @@ export default function EcommerceMetrics() {
         value={stats.offerCount}
         icon="/icons/box.svg"
         change={stats.changes.offers}
-        trend={stats.changes.offers >= 0 ? 'up' : 'down'}
+        trend={stats.changes.offers >= 0 ? "up" : "down"}
         onClick={() => navigate("/offers")}
       />
     </div>
   );
 }
+
 function MetricCard({ title, value, icon, change, trend, onClick }) {
   return (
     <div
@@ -114,9 +130,9 @@ function MetricCard({ title, value, icon, change, trend, onClick }) {
             {value}
           </h4>
         </div>
-        <Badge color={trend === 'up' ? 'success' : 'error'}>
+        <Badge color={trend === "up" ? "success" : "error"}>
           <img
-            src={`/icons/${trend === 'up' ? 'Up' : 'Down'}.svg`}
+            src={`/icons/${trend === "up" ? "Up" : "Down"}.svg`}
             alt={`Arrow ${trend}`}
             className="w-4 h-4 "
           />

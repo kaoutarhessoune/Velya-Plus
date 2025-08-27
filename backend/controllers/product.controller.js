@@ -2,7 +2,7 @@ import Product from "../models/product.model.js";
 import cloudinary from "../config/cloudinary.js";
 import fs from "fs";
 
-// 🔧 Supprime les fichiers temporaires
+// 🔧 Helper pour supprimer les fichiers temporaires
 const deleteTempFiles = (files) => {
   if (files) {
     if (Array.isArray(files)) {
@@ -13,7 +13,7 @@ const deleteTempFiles = (files) => {
   }
 };
 
-// ✅ Créer un nouveau produit
+// ✅ Créer un nouveau produit (fusion v1 + v2)
 export const createProduct = async (req, res) => {
   try {
     const {
@@ -24,6 +24,7 @@ export const createProduct = async (req, res) => {
     let imageProductUrl = null;
     let imageDescriptionUrl = null;
 
+    // Upload image produit
     if (req.files?.imageProduct) {
       const result = await cloudinary.uploader.upload(req.files.imageProduct[0].path, {
         folder: "products",
@@ -31,6 +32,7 @@ export const createProduct = async (req, res) => {
       imageProductUrl = result.secure_url;
     }
 
+    // Upload image description
     if (req.files?.imageDescription) {
       const result = await cloudinary.uploader.upload(req.files.imageDescription[0].path, {
         folder: "products/descriptions",
@@ -38,6 +40,7 @@ export const createProduct = async (req, res) => {
       imageDescriptionUrl = result.secure_url;
     }
 
+    // 🔧 Supprimer fichiers temporaires
     deleteTempFiles(req.files?.imageProduct);
     deleteTempFiles(req.files?.imageDescription);
 
@@ -64,12 +67,11 @@ export const createProduct = async (req, res) => {
   }
 };
 
-// ✅ Obtenir tous les produits (modifié)
+// ✅ Obtenir tous les produits (fusion v1 + v2)
 export const getAllProducts = async (req, res) => {
   try {
     const products = await Product.find().sort({ createdAt: -1 });
-
-    // 🔧 CORRECTION : on renvoie un tableau directement
+    // v2 : renvoie directement le tableau (plus simple que l’objet inutile de v1)
     res.json(products);
   } catch (error) {
     res.status(500).json({ message: error.message });
@@ -108,6 +110,7 @@ export const updateProduct = async (req, res) => {
     let imageProductUrl = product.imageProduct;
     let imageDescriptionUrl = product.imageDescription;
 
+    // Upload nouvelle image produit
     if (req.files?.imageProduct) {
       const result = await cloudinary.uploader.upload(req.files.imageProduct[0].path, {
         folder: "products",
@@ -115,6 +118,7 @@ export const updateProduct = async (req, res) => {
       imageProductUrl = result.secure_url;
     }
 
+    // Upload nouvelle image description
     if (req.files?.imageDescription) {
       const result = await cloudinary.uploader.upload(req.files.imageDescription[0].path, {
         folder: "products/descriptions",
@@ -122,8 +126,9 @@ export const updateProduct = async (req, res) => {
       imageDescriptionUrl = result.secure_url;
     }
 
+    // Mise à jour des champs sauf images
     Object.keys(updates).forEach(key => {
-      if (key !== 'imageProduct' && key !== 'imageDescription') {
+      if (key !== "imageProduct" && key !== "imageDescription") {
         product[key] = updates[key];
       }
     });
@@ -151,7 +156,7 @@ export const toggleProductActive = async (req, res) => {
 
     res.json({
       ...updatedProduct._doc,
-      message: `Produit ${updatedProduct.isFeatured ? 'activé' : 'désactivé'} avec succès`
+      message: `Produit ${updatedProduct.isFeatured ? "activé" : "désactivé"} avec succès`
     });
   } catch (error) {
     res.status(400).json({ message: error.message });
@@ -164,13 +169,14 @@ export const deleteProduct = async (req, res) => {
     const product = await Product.findOne({ SKU: req.params.SKU });
     if (!product) return res.status(404).json({ message: "Product not found" });
 
+    // Suppression des images Cloudinary
     if (product.imageProduct) {
-      const publicId = product.imageProduct.split('/').pop().split('.')[0];
+      const publicId = product.imageProduct.split("/").pop().split(".")[0];
       await cloudinary.uploader.destroy(`products/${publicId}`);
     }
 
     if (product.imageDescription) {
-      const publicId = product.imageDescription.split('/').pop().split('.')[0];
+      const publicId = product.imageDescription.split("/").pop().split(".")[0];
       await cloudinary.uploader.destroy(`products/descriptions/${publicId}`);
     }
 
@@ -202,8 +208,8 @@ export const getProductsByCategory = async (req, res) => {
 
     const sortOptions = {};
     if (sort) {
-      const [field, order] = sort.split(':');
-      sortOptions[field] = order === 'desc' ? -1 : 1;
+      const [field, order] = sort.split(":");
+      sortOptions[field] = order === "desc" ? -1 : 1;
     }
 
     const products = await Product.find({ category, isActive: true })
@@ -230,14 +236,24 @@ export const searchProducts = async (req, res) => {
     const { query } = req.query;
     const products = await Product.find({
       $or: [
-        { name: { $regex: query, $options: 'i' } },
-        { description: { $regex: query, $options: 'i' } },
-        { category: { $regex: query, $options: 'i' } },
-        { brand: { $regex: query, $options: 'i' } }
+        { name: { $regex: query, $options: "i" } },
+        { description: { $regex: query, $options: "i" } },
+        { category: { $regex: query, $options: "i" } },
+        { brand: { $regex: query, $options: "i" } }
       ],
       isActive: true
     }).limit(10);
     res.json(products);
+  } catch (error) {
+    res.status(500).json({ message: error.message });
+  }
+};
+
+// ✅ Compter les produits (ajout v1)
+export const getProductCount = async (req, res) => {
+  try {
+    const count = await Product.countDocuments();
+    res.json({ totalProducts: count });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }

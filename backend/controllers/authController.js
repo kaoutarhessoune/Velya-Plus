@@ -1,10 +1,11 @@
-
 import User from '../models/User.js';
 import jwt from 'jsonwebtoken';
 import transporter from "../config/email.js";
-
 import crypto from 'crypto';
-import sendEmail from '../config/email.js';
+import { OAuth2Client } from 'google-auth-library';
+
+const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
 
 // Register a new user
 export const register = async (req, res) => {
@@ -194,7 +195,7 @@ export const resetPassword = async (req, res) => {
 
     res.json({ message: 'Password reset successfully' });
   } catch (error) {
-    res.status(500).json({ message: 'Server error' });
+    res.status(500).json( { message: 'Server error' });
   }
 };
 
@@ -205,5 +206,56 @@ export const getMe = async (req, res) => {
     res.json(user);
   } catch (error) {
     res.status(500).json({ message: 'Server error' });
+  }
+};
+
+// Google OAuth controller
+export const googleAuth = async (req, res) => {
+  const { tokenId } = req.body;
+
+  try {
+    const ticket = await client.verifyIdToken({
+      idToken: tokenId,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const { email_verified, email, name, picture } = ticket.getPayload();
+
+    if (!email_verified) {
+      return res.status(400).json({ message: 'Email not verified by Google' });
+    }
+
+    let user = await User.findOne({ email });
+
+    if (!user) {
+      const names = name.split(' ');
+      user = new User({
+        email,
+        fname: names[0],
+        lname: names.slice(1).join(' '),
+        isVerified: true,
+        password: crypto.randomBytes(16).toString('hex') // générer un mot de passe aléatoire
+      });
+      await user.save();
+    }
+
+    const token = jwt.sign({ userId: user._id }, process.env.JWT_SECRET, {
+      expiresIn: '1d',
+    });
+
+   res.status(200).json({
+  token,
+  user: {
+    _id: user._id,
+    email: user.email,
+    fname: user.fname,
+    lname: user.lname,
+    isVerified: user.isVerified
+  }
+});
+
+  } catch (error) {
+    console.error('Erreur Google Auth:', error);
+    res.status(500).json({ message: 'Erreur lors de la connexion avec Google' });
   }
 };

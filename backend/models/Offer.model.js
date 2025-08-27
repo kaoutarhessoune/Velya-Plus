@@ -10,6 +10,7 @@ const offerSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
-const Offer = mongoose.model('Offer', offerSchema, 'offers');
+// ✅ Vérifie si le modèle existe déjà
+const Offer = mongoose.models.Offer || mongoose.model('Offer', offerSchema, 'offers');
 
 export default Offer;

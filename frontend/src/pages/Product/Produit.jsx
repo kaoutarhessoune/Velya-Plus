@@ -1,9 +1,9 @@
 import "../../ProduitS.css";
 import { FaPlus, FaStar, FaFilter } from "react-icons/fa6";
+import { FaRegStar } from "react-icons/fa";
 import { Link } from "react-router-dom";
 import axios from 'axios';
 import { useState, useEffect } from 'react';
-import { FaRegStar } from "react-icons/fa";
 
 export default function Produit() {
   const [products, setProducts] = useState([]);
@@ -11,8 +11,6 @@ export default function Produit() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [activeStatusLoading, setActiveStatusLoading] = useState({});
-
-  // États pour les filtres
   const [filters, setFilters] = useState({
     status: 'all', // 'all', 'active', 'inactive'
     category: 'all',
@@ -30,12 +28,13 @@ export default function Produit() {
     setLoading(true);
     try {
       const response = await axios.get('http://localhost:5000/api/products');
-      setProducts(response.data.products || []);
-      setFilteredProducts(response.data.products || []);
+      const productsData = response.data || []; // ← Protection si data undefined
+      setProducts(productsData);
+      setFilteredProducts(productsData);
       setError('');
 
-      // Extraire les catégories uniques
-      const uniqueCategories = [...new Set(response.data.products.map(p => p.category))];
+      // Extraire catégories uniques et ignorer undefined
+      const uniqueCategories = [...new Set(productsData.map(p => p.category).filter(Boolean))];
       setCategories(uniqueCategories);
     } catch (err) {
       console.error('Erreur lors du chargement des produits:', err);
@@ -84,8 +83,8 @@ export default function Produit() {
           return order === 'asc' ? a.price - b.price : b.price - a.price;
         } else {
           return order === 'asc'
-            ? a[field].localeCompare(b[field])
-            : b[field].localeCompare(a[field]);
+            ? (a[field] || '').toString().localeCompare((b[field] || '').toString())
+            : (b[field] || '').toString().localeCompare((a[field] || '').toString());
         }
       });
     }
@@ -95,18 +94,11 @@ export default function Produit() {
 
   const toggleActiveStatus = async (productId, currentStatus) => {
     setActiveStatusLoading(prev => ({ ...prev, [productId]: true }));
-
     try {
-      const response = await axios.patch(
-        `http://localhost:5000/api/products/${productId}/toggle-active`
-      );
-      console.log('Statut modifié:', response.data);
-
+      await axios.patch(`http://localhost:5000/api/products/${productId}/toggle-active`);
       setProducts(prevProducts =>
         prevProducts.map(product =>
-          product._id === productId
-            ? { ...product, isFeatured: !currentStatus }
-            : product
+          product._id === productId ? { ...product, isFeatured: !currentStatus } : product
         )
       );
     } catch (err) {
@@ -119,10 +111,7 @@ export default function Produit() {
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
-    setFilters(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFilters(prev => ({ ...prev, [name]: value }));
   };
 
   const resetFilters = () => {
@@ -160,7 +149,6 @@ export default function Produit() {
           >
             <FaFilter /> {showFilters ? 'Masquer les filtres' : 'Filtrer les produits'}
           </button>
-
           <div className="text-black dark:text-gray-100">
             {filteredProducts.length} produit(s) trouvé(s)
           </div>
@@ -170,11 +158,9 @@ export default function Produit() {
         {showFilters && (
           <div className="bg-gray-100 dark:bg-gray-800 p-4 rounded-lg mb-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              {/* Filtre par statut */}
+              {/* Statut */}
               <div>
-                <label className="block text-sm font-medium text-black dark:text-gray-100 mb-1">
-                  Statut
-                </label>
+                <label className="block text-sm font-medium text-black dark:text-gray-100 mb-1">Statut</label>
                 <select
                   name="status"
                   value={filters.status}
@@ -187,11 +173,9 @@ export default function Produit() {
                 </select>
               </div>
 
-              {/* Filtre par catégorie */}
+              {/* Catégorie */}
               <div>
-                <label className="block text-sm font-medium text-black dark:text-gray-100 mb-1">
-                  Catégorie
-                </label>
+                <label className="block text-sm font-medium text-black dark:text-gray-100 mb-1">Catégorie</label>
                 <select
                   name="category"
                   value={filters.category}
@@ -205,11 +189,9 @@ export default function Produit() {
                 </select>
               </div>
 
-              {/* Filtre par prix */}
+              {/* Prix */}
               <div>
-                <label className="block text-sm font-medium text-black dark:text-gray-100 mb-1">
-                  Prix
-                </label>
+                <label className="block text-sm font-medium text-black dark:text-gray-100 mb-1">Prix</label>
                 <select
                   name="priceRange"
                   value={filters.priceRange}
@@ -228,9 +210,7 @@ export default function Produit() {
 
               {/* Tri */}
               <div>
-                <label className="block text-sm font-medium text-black dark:text-gray-100 mb-1">
-                  Trier par
-                </label>
+                <label className="block text-sm font-medium text-black dark:text-gray-100 mb-1">Trier par</label>
                 <select
                   name="sortBy"
                   value={filters.sortBy}
@@ -257,7 +237,7 @@ export default function Produit() {
           </div>
         )}
 
-        {/* Liste des produits filtrés */}
+        {/* Liste des produits */}
         <div className="list">
           {filteredProducts.length > 0 ? (
             filteredProducts.map((product) => (
@@ -271,7 +251,7 @@ export default function Produit() {
                       <div className="item">
                         <img
                           src={product.imageProduct}
-                          alt={product.name}
+                          alt={product.name || 'Produit'}
                           onError={(e) => {
                             e.target.onerror = null;
                             e.target.src = 'https://via.placeholder.com/150?text=Image+Indisponible';
@@ -280,31 +260,26 @@ export default function Produit() {
                       </div>
                     </div>
                   </div>
-
                   <div className="addCard">
                     <Link to={`/produitDetail/${product.SKU}`} aria-label={`Voir les détails de ${product.name}`}>
-                      <i className="fa fa-cart-plus">
-                        <FaPlus />
-                      </i>
+                      <i className="fa fa-cart-plus"><FaPlus /></i>
                     </Link>
                   </div>
                 </div>
                 <div className="mores">
                   <div
-                    className="stars flex cursor-pointer "
+                    className="stars flex cursor-pointer"
                     onClick={() => toggleActiveStatus(product._id, product.isFeatured)}
                     title={product.isFeatured ? "Désactiver le produit" : "Activer le produit"}
                     aria-label={product.isFeatured ? "Désactiver le produit" : "Activer le produit"}
                   >
-                    {[...Array(1)].map((_, i) => (
-                      activeStatusLoading[product._id] ? (
-                        <span key={i} className="loading-dot" style={{ animationDelay: `${i * 0.1}s` }}></span>
-                      ) : product.isFeatured ? (
-                        <FaStar key={i} className="text-yellow-500 text-xl" />
-                      ) : (
-                        <FaRegStar key={i} className="text-gray-400 text-xl" />
-                      )
-                    ))}
+                    {activeStatusLoading[product._id] ? (
+                      <span className="loading-dot"></span>
+                    ) : product.isFeatured ? (
+                      <FaStar className="text-yellow-500 text-xl" />
+                    ) : (
+                      <FaRegStar className="text-gray-400 text-xl" />
+                    )}
                   </div>
                   <div className="price">
                     {product.price?.toLocaleString('fr-FR', {
@@ -317,8 +292,7 @@ export default function Produit() {
                 </div>
               </div>
             ))
-          ) : (
-            <div className="text-center py-8 text-black dark:text-gray-100">
+          ) : (            <div className="text-center py-8 text-black dark:text-gray-100">
               Aucun produit ne correspond à vos critères de filtrage.
             </div>
           )}
@@ -327,3 +301,4 @@ export default function Produit() {
     </div>
   );
 }
+

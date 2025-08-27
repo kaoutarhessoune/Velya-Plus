@@ -1,5 +1,5 @@
 import express from "express";
-import { register, verifyEmail, login, forgotPassword, resetPassword, getMe } from '../controllers/authController.js'; // Assurez-vous que le chemin est correct
+import { register,googleAuth, verifyEmail, login, forgotPassword, resetPassword, getMe } from '../controllers/authController.js'; // Assurez-vous que le chemin est correct
 import auth from '../middlewares/authMiddleware.js'; // Assurez-vous que le chemin est correct
 import User from '../models/User.js'; // Assurez-vous que le chemin est correct
 
@@ -11,7 +11,9 @@ router.post('/login', login);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 router.get('/me', auth, getMe);
-// ... autres routes
+router.post('/google', googleAuth);
+
+ 
 
 // Récupérer un utilisateur par ID
 router.get('/users/:userId', auth, async (req, res) => {

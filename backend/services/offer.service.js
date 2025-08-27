@@ -29,7 +29,6 @@ export const createOfferService = async (data, file) => {
 
   return await offer.save()
 }
-
 export const updateOfferService = async (id, data, file) => {
   const offer = await Offer.findById(id)
   if (!offer) return null
@@ -47,11 +46,9 @@ export const updateOfferService = async (id, data, file) => {
     fs.unlinkSync(file.path)
   } else {
     updateData.image = null // Si pas de nouvelle image, on garde l'ancienne                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 
-  }
-
+  } 
   return await Offer.findByIdAndUpdate(id, updateData, { new: true })
 }
-
 export const deleteOfferService = async (id) => {
   const offer = await Offer.findById(id)
   if (!offer) return null

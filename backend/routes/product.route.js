@@ -36,22 +36,24 @@ router.route("/search")
 router.route("/category/:category")
   .get(productController.getProductsByCategory);
 
-router.get("/id/:id", productController.getProductById); // ✅ Modifié ici
+router.route("/:id")
+  .get(productController.getProductById)
+  .put(
+    upload.fields([
+      { name: 'imageProduct', maxCount: 1 },
+      { name: 'imageDescription', maxCount: 1 }
+    ]),
+    productController.updateProduct
+  )
+  .delete(productController.deleteProduct);
 
 router.route("/sku/:sku")
   .get(productController.getProductBySKU);
 
-router.route("/:SKU")
-  .put(upload.fields([
-    { name: 'imageProduct', maxCount: 1 },
-    { name: 'imageDescription', maxCount: 1 }
-  ]),
-    productController.updateProduct)
-  .delete(productController.deleteProduct);
-
 router.route("/:id/toggle-active")
-  .put(productController.toggleProductActive);
+  .put(productController.toggleProductActive)
+  .patch(productController.toggleProductActive);
 
-router.patch('/:id/toggle-active', productController.toggleProductActive);
+router.get("/count", productController.getProductCount);
 
 export default router;
