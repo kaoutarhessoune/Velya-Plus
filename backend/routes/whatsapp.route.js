@@ -19,7 +19,7 @@ router.get('/status', getConnectionStatus);
 router.post('/init', initConnection);
 
 // Déconnecter le client
-router.post('/logout', logout);
+//router.post('/logout', logout);
 
 // Vérifier si le client est connecté
 router.get('/check-session', checkSession);

@@ -27,13 +27,16 @@ export const getQRCode = () => {
 };
 
 // Déconnecter le client
-export const logoutWhatsapp = async () => {
+/*export const logoutWhatsapp = async () => {
   try {
     const result = await logoutClient();
     return { success: result };
   } catch (error) {
     return { success: false, error: error.message };
   }
+};*/
+export const logoutWhatsapp = async () => {
+  return { success: true };
 };
 
 // Envoyer un message à un numéro spécifique
@@ -56,8 +59,9 @@ export const sendMessageToAll = async (numbers, message) => {
   }
   return results;
 }; 
+//const OPENROUTER_API_KEY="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"; 
 
-const OPENROUTER_API_KEY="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"; 
+const OPENROUTER_API_KEY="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"; 
  export const generateResponse = async (message, from, msgMeta) => {
   try {
     const lowerMsg = message.toLowerCase();

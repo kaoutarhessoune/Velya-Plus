@@ -147,7 +147,7 @@ const handleClick = () => {
         </div>
 
         <h1 className="special-font hero-heading absolute bottom-2 right-5 z-40 text-blue-75">
-          k-<b>S</b>-N
+         
         </h1>
 
         <div className="absolute left-0 top-0 z-40 size-full">

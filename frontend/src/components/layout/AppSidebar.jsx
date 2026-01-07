@@ -80,7 +80,7 @@ const navItems = [
 const othersItems = [
   {
     icon: <FiSettings />,
-    name: "paramaitre",
+    name: "paramètre",
     subItems: [
       { name: "profile", path: "/profile" },
     ],

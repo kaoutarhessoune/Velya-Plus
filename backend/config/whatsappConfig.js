@@ -52,7 +52,27 @@ client.on("disconnected", (reason) => {
   connectionState.status = "disconnected";
   connectionState.lastError = reason;
 }); 
-const initializeClient = () => {
+let isInitialized = false;
+
+const initializeClient = async () => {
+  if (isInitialized) {
+    console.log("ℹ️ WhatsApp déjà initialisé");
+    return client;
+  }
+
+  try {
+    await client.initialize();
+    isInitialized = true;
+    return client;
+  } catch (error) {
+    console.error("Initialization error:", error);
+    connectionState.status = "failed";
+    connectionState.lastError = error.message;
+    throw error;
+  }
+};
+
+/*const initializeClient = () => {
   try {
     client.initialize();
   } catch (error) {
@@ -60,8 +80,8 @@ const initializeClient = () => {
     connectionState.status = "failed";
     connectionState.lastError = error.message;
   }
-}; 
-const logoutClient = async () => {
+}; */
+/*const logoutClient = async () => {
   try {
     await client.logout();
     await client.destroy();
@@ -73,17 +93,46 @@ const logoutClient = async () => {
     connectionState.lastError = error.message;
     return false;
   }
-}; 
+}; */
+const logoutClient = async () => {
+  console.warn("⚠️ Logout WhatsApp désactivé (Windows safe)");
+  return true;
+};
+
 client.getState = () => {
   if (connectionState.status === "connected") return "CONNECTED";
   if (connectionState.status === "connecting") return "CONNECTING";
   return "DISCONNECTED";
 }; 
+function sanitizeWhatsappText(text) {
+  if (typeof text !== "string") return "";
+
+  return text
+    .replace(/\u0000/g, "")          // caractères invisibles
+    .replace(/\u2028|\u2029/g, "\n") // séparateurs JS
+    .trim()
+    .slice(0, 4000);                 // limite WhatsApp
+}
+
+
 client.on('message', async (msg) => {
   if (msg.fromMe || msg.isStatus) return;
   try {
-    const response = await OpenRouterService.generateResponse(msg.body, msg.from, msg);
-    await msg.reply(response);
+    const rawResponse = await OpenRouterService.generateResponse(
+  msg.body,
+  msg.from,
+  msg
+);
+
+const safeResponse = sanitizeWhatsappText(rawResponse);
+
+if (!safeResponse) {
+  console.warn("Réponse OpenRouter vide ou invalide");
+  return;
+}
+
+await msg.reply(safeResponse);
+
   } catch (error) {
     console.error('Erreur de traitement:', {
       message: msg.body,

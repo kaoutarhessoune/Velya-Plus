@@ -12,7 +12,7 @@ const Footer = () => {
     <footer className="w-screen bg-[#64FF07] py-4 text-black">
       <div className="container mx-auto flex flex-col items-center justify-between gap-4 px-4 md:flex-row">
         <p className="text-center text-sm font-light md:text-left">
-          ©khadija sabah 2024. All rights reserved
+          ©KOMSA 2025. All rights reserved
         </p>
 
         <div className="flex justify-center gap-4  md:justify-start">
@@ -33,7 +33,7 @@ const Footer = () => {
           href="#privacy-policy"
           className="text-center text-sm font-light hover:underline md:text-right"
         >
-          Velya k-s-n
+          Velya K-O-M-S-A
         </a>
       </div>
     </footer>
